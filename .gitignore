@@ -1,0 +1,11 @@
+﻿# .NET
+bin/
+obj/
+*.user
+# Node
+node_modules/
+dist/
+# Uploads
+backend/FootballAcademy.API/wwwroot/uploads/
+# Logs
+*.log

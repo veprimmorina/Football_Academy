@@ -1,0 +1,49 @@
+.landing { background: var(--surface); }
+
+.lp-nav {
+  position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+}
+.lp-nav-links a { color: var(--text-h); font-weight: 600; font-size: 0.92rem; padding: 6px; }
+.lp-nav-links a:hover { color: var(--primary); }
+@media (max-width: 640px) { .lp-nav-links a { display: none; } }
+
+/* Hero */
+.lp-hero {
+  position: relative; overflow: hidden; color: #fff;
+  background: radial-gradient(circle at 70% 10%, var(--primary-light), var(--primary-dark) 60%);
+  padding: 90px 0 0;
+}
+.lp-pitch { position: absolute; inset: 0; opacity: 0.5; pointer-events: none; }
+.lp-pitch::before, .lp-pitch::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,0.12);
+}
+.lp-pitch::before { top: 33%; }
+.lp-pitch::after { top: 66%; }
+.lp-pitch-center {
+  position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; transform: translate(-50%,-50%);
+  border: 2px solid rgba(255,255,255,0.1); border-radius: 50%;
+}
+.lp-pitch-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255,255,255,0.12); }
+.lp-ball { position: absolute; top: 30%; font-size: 1.5rem; color: rgba(255,255,255,0.18); }
+
+.lp-hero-inner { position: relative; z-index: 2; max-width: 760px; padding-bottom: 60px; }
+.lp-title { font-family: var(--font-head); font-size: 3.2rem; color: #fff; line-height: 1.05; }
+.lp-title span { color: var(--gold-light); }
+.lp-sub { font-size: 1.12rem; color: rgba(255,255,255,0.82); margin-top: 18px; max-width: 600px; }
+@media (max-width: 640px) { .lp-title { font-size: 2.2rem; } }
+
+.lp-stats {
+  position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4,1fr); gap: 16px;
+  background: rgba(255,255,255,0.07); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius-lg); padding: 24px; margin-bottom: -42px;
+}
+.lp-stat { text-align: center; }
+.lp-stat-value { font-family: var(--font-head); font-size: 2.1rem; color: var(--gold-light); font-weight: 700; }
+.lp-stat-label { font-size: 0.82rem; color: rgba(255,255,255,0.75); text-transform: uppercase; letter-spacing: 1px; }
+@media (max-width: 640px) { .lp-stats { grid-template-columns: repeat(2,1fr); } }
+
+/* CTA */
+.lp-cta { background: linear-gradient(135deg, var(--primary), var(--primary-light)); padding: 70px 0; }
+
+.lp-footer { background: var(--primary-dark); padding: 28px 0; }

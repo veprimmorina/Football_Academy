@@ -1,0 +1,260 @@
+using FootballAcademy.Application.Common.Interfaces;
+using FootballAcademy.Application.DTOs;
+using FootballAcademy.Domain.Entities;
+using FootballAcademy.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace FootballAcademy.Application.Services;
+
+/// <summary>Messaging between parents, trainers and the club (feature 10).</summary>
+public class ChatService
+{
+    private readonly IApplicationDbContext _db;
+    private readonly INotificationService _notifications;
+    private readonly IIdentityService _identity;
+
+    public ChatService(IApplicationDbContext db, INotificationService notifications, IIdentityService identity)
+    {
+        _db            = db;
+        _notifications = notifications;
+        _identity      = identity;
+    }
+
+    public async Task<List<ConversationDto>> GetForUserAsync(string userId, CancellationToken ct = default)
+    {
+        var convoIds = await _db.ConversationParticipants
+            .Where(p => p.UserId == userId).Select(p => p.ConversationId).ToListAsync(ct);
+
+        var convos = await _db.Conversations
+            .Where(c => convoIds.Contains(c.Id))
+            .Include(c => c.Participants)
+            .Include(c => c.Messages)
+            .ToListAsync(ct);
+
+        var result = new List<ConversationDto>();
+        foreach (var c in convos)
+        {
+            var last   = c.Messages.OrderByDescending(m => m.SentAt).FirstOrDefault();
+            var me     = c.Participants.FirstOrDefault(p => p.UserId == userId);
+            var unread = c.Messages.Count(m => m.SenderUserId != userId &&
+                (me?.LastReadAt == null || m.SentAt > me.LastReadAt));
+
+            string? otherName = null, otherPhoto = null;
+            if (c.Type == ConversationType.Direct)
+            {
+                var otherId = c.Participants.FirstOrDefault(p => p.UserId != userId)?.UserId;
+                if (otherId is not null)
+                {
+                    var other = await _identity.GetUserAsync(otherId);
+                    otherName  = other?.FullName;
+                    otherPhoto = other?.PhotoUrl;
+                }
+            }
+
+            result.Add(new ConversationDto(c.Id, c.Title, c.Type, c.AgeGroupId,
+                c.Participants.Select(p => p.UserId).ToList(),
+                last?.Body, last?.SentAt, unread,
+                otherName, otherPhoto));
+        }
+
+        return result.OrderByDescending(c => c.LastMessageAt).ToList();
+    }
+
+    public async Task<ConversationDto> StartAsync(StartConversationRequest req, string creatorUserId, CancellationToken ct = default)
+    {
+        var convo = new Conversation
+        {
+            Title = req.Title,
+            Type = req.Type,
+            AgeGroupId = req.AgeGroupId,
+            CreatedByUserId = creatorUserId
+        };
+        var participantIds = req.ParticipantUserIds.Append(creatorUserId).Distinct();
+        foreach (var uid in participantIds)
+            convo.Participants.Add(new ConversationParticipant { UserId = uid, IsAdmin = uid == creatorUserId });
+
+        _db.Conversations.Add(convo);
+        await _db.SaveChangesAsync(ct);
+
+        return new ConversationDto(convo.Id, convo.Title, convo.Type, convo.AgeGroupId,
+            convo.Participants.Select(p => p.UserId).ToList(), null, null, 0, null, null);
+    }
+
+    public async Task<List<ChatMessageDto>> GetMessagesAsync(int conversationId, string userId, CancellationToken ct = default)
+    {
+        var isParticipant = await _db.ConversationParticipants
+            .AnyAsync(p => p.ConversationId == conversationId && p.UserId == userId, ct);
+        if (!isParticipant) return new List<ChatMessageDto>();
+
+        // Mark as read.
+        var me = await _db.ConversationParticipants
+            .FirstOrDefaultAsync(p => p.ConversationId == conversationId && p.UserId == userId, ct);
+        if (me is not null) { me.LastReadAt = DateTime.UtcNow; await _db.SaveChangesAsync(ct); }
+
+        var messages = await _db.ChatMessages
+            .Where(m => m.ConversationId == conversationId)
+            .OrderBy(m => m.SentAt)
+            .ToListAsync(ct);
+
+        // Batch-lookup: emri + titulli për çdo dërgues unik.
+        var senderIds = messages.Select(m => m.SenderUserId).Distinct().ToList();
+        var senderInfo = new Dictionary<string, (string Name, string Title)>();
+
+        foreach (var id in senderIds)
+        {
+            var u = await _identity.GetUserAsync(id);
+            var name  = u?.FullName ?? "Përdorues";
+            var title = await BuildTitleAsync(id, u?.Roles ?? Array.Empty<string>(), ct);
+            senderInfo[id] = (name, title);
+        }
+
+        return messages.Select(m =>
+        {
+            senderInfo.TryGetValue(m.SenderUserId, out var info);
+            return new ChatMessageDto(m.Id, m.ConversationId, m.SenderUserId,
+                info.Item1 ?? "Përdorues",
+                info.Item2 ?? "",
+                m.Body, m.AttachmentUrl, m.SentAt);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Ndërton titullin e dërguesit: "Trajner — U-13", "Administrator", "Prind", "Lojtar".
+    /// </summary>
+    private async Task<string> BuildTitleAsync(string userId, IEnumerable<string> roles, CancellationToken ct)
+    {
+        var roleList = roles.ToList();
+
+        if (roleList.Contains("Admin"))
+            return "Administrator";
+
+        if (roleList.Contains("Trainer"))
+        {
+            // Gjej grupmoshën e caktuar.
+            var group = await _db.AgeGroups
+                .Where(g => g.HeadCoachUserId == userId)
+                .Select(g => g.Name)
+                .FirstOrDefaultAsync(ct);
+
+            return group is not null ? $"Trajner — {group}" : "Trajner";
+        }
+
+        if (roleList.Contains("Parent")) return "Prind";
+        if (roleList.Contains("Player")) return "Lojtar";
+
+        return "";
+    }
+
+    /// <summary>
+    /// Gjen ose krijon bisedën direkte prind ↔ trajner i grupmoshës.
+    /// Nëse prindi ka disa fëmijë në grupmosha të ndryshme, përdoret grupmoshja
+    /// e fëmijës të parë aktiv. Trajneri gjendet nga AgeGroup.HeadCoachUserId.
+    /// </summary>
+    public async Task<ConversationDto?> GetOrCreateWithTrainerAsync(string parentUserId, CancellationToken ct = default)
+    {
+        // Gjej grupmoshën e fëmijës aktiv.
+        var child = await _db.Players
+            .Include(p => p.AgeGroup)
+            .Where(p => (p.ParentUserId == parentUserId || p.UserId == parentUserId)
+                        && p.Status == Domain.Enums.PlayerStatus.Active)
+            .OrderBy(p => p.AgeGroupId)
+            .FirstOrDefaultAsync(ct);
+
+        if (child?.AgeGroup?.HeadCoachUserId is null) return null;
+
+        var trainerUserId = child.AgeGroup.HeadCoachUserId;
+        var ageGroupId    = child.AgeGroupId;
+        var groupName     = child.AgeGroup.Name;
+
+        // Kontrollo nëse ekziston tashmë bisedë direkte prind ↔ trajner.
+        var existingConvoId = await _db.ConversationParticipants
+            .Where(p => p.UserId == parentUserId)
+            .Select(p => p.ConversationId)
+            .Intersect(
+                _db.ConversationParticipants
+                    .Where(p => p.UserId == trainerUserId)
+                    .Select(p => p.ConversationId)
+            )
+            .FirstOrDefaultAsync(ct);
+
+        if (existingConvoId != 0)
+        {
+            var existing = await _db.Conversations
+                .Include(c => c.Participants)
+                .Include(c => c.Messages)
+                .FirstOrDefaultAsync(c => c.Id == existingConvoId, ct);
+
+            if (existing is not null)
+            {
+                var last = existing.Messages.OrderByDescending(m => m.SentAt).FirstOrDefault();
+                var me   = existing.Participants.FirstOrDefault(p => p.UserId == parentUserId);
+                var unread = existing.Messages.Count(m => m.SenderUserId != parentUserId &&
+                    (me?.LastReadAt == null || m.SentAt > me.LastReadAt));
+                return new ConversationDto(existing.Id, existing.Title, existing.Type, existing.AgeGroupId,
+                    existing.Participants.Select(p => p.UserId).ToList(), last?.Body, last?.SentAt, unread, null, null);
+            }
+        }
+
+        // Krijo bisedë të re.
+        var convo = new Conversation
+        {
+            Title         = $"Trajner {groupName}",
+            Type          = Domain.Enums.ConversationType.Direct,
+            AgeGroupId    = ageGroupId,
+            CreatedByUserId = parentUserId
+        };
+        convo.Participants.Add(new ConversationParticipant { UserId = parentUserId, IsAdmin = false });
+        convo.Participants.Add(new ConversationParticipant { UserId = trainerUserId, IsAdmin = true });
+        _db.Conversations.Add(convo);
+        await _db.SaveChangesAsync(ct);
+
+        return new ConversationDto(convo.Id, convo.Title, convo.Type, convo.AgeGroupId,
+            new List<string> { parentUserId, trainerUserId }, null, null, 0, null, null);
+    }
+
+    public async Task<ChatMessageDto?> SendAsync(SendMessageRequest req, string senderUserId, CancellationToken ct = default)
+    {
+        // Verifiko që dërguesi është pjesëmarrës.
+        var isParticipant = await _db.ConversationParticipants
+            .AnyAsync(p => p.ConversationId == req.ConversationId && p.UserId == senderUserId, ct);
+        if (!isParticipant) return null;
+
+        var msg = new ChatMessage
+        {
+            ConversationId  = req.ConversationId,
+            SenderUserId    = senderUserId,
+            Body            = req.Body,
+            AttachmentUrl   = req.AttachmentUrl,
+            SentAt          = DateTime.UtcNow
+        };
+        _db.ChatMessages.Add(msg);
+        await _db.SaveChangesAsync(ct);
+
+        // ── Njoftime për çdo marrës tjetër në bisedë ─────────────────────────
+        var sender      = await _identity.GetUserAsync(senderUserId);
+        var senderName  = sender?.FullName ?? "Dikush";
+        var senderTitle = await BuildTitleAsync(senderUserId, sender?.Roles ?? Array.Empty<string>(), ct);
+
+        // Prit mesazhin i shkurtër (max 60 karaktere).
+        var preview = req.Body.Length > 60 ? req.Body[..57] + "..." : req.Body;
+
+        var recipients = await _db.ConversationParticipants
+            .Where(p => p.ConversationId == req.ConversationId && p.UserId != senderUserId)
+            .Select(p => p.UserId)
+            .ToListAsync(ct);
+
+        foreach (var recipientId in recipients)
+        {
+            await _notifications.NotifyUserAsync(
+                userId:   recipientId,
+                type:     NotificationType.CoachMessage,
+                title:    $"Mesazh i ri nga {senderName}",
+                message:  preview,
+                link:     "/chat",
+                sentBy:   senderUserId,
+                ct:       ct);
+        }
+
+        return new ChatMessageDto(msg.Id, msg.ConversationId, msg.SenderUserId, senderName, senderTitle, msg.Body, msg.AttachmentUrl, msg.SentAt);
+    }
+}

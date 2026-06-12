@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FootballAcademy.API/FootballAcademy.API.csproj" />
+  <Project Path="FootballAcademy.Application/FootballAcademy.Application.csproj" />
+  <Project Path="FootballAcademy.Domain/FootballAcademy.Domain.csproj" />
+  <Project Path="FootballAcademy.Infrastructure/FootballAcademy.Infrastructure.csproj" />
+</Solution>
