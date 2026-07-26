@@ -365,6 +365,9 @@ namespace FootballAcademy.Infrastructure.Persistence.Migrations
                     b.Property<int?>("GoalsFor")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsHome")
                         .HasColumnType("bit");
 
@@ -916,6 +919,57 @@ namespace FootballAcademy.Infrastructure.Persistence.Migrations
                     b.ToTable("PlayerHistories");
                 });
 
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.PushSubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("P256Dh")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushSubscriptions");
+                });
+
             modelBuilder.Entity("FootballAcademy.Domain.Entities.Season", b =>
                 {
                     b.Property<int>("Id")
@@ -1013,6 +1067,9 @@ namespace FootballAcademy.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsCancelled")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -1042,6 +1099,122 @@ namespace FootballAcademy.Infrastructure.Persistence.Migrations
                     b.HasIndex("StartTime");
 
                     b.ToTable("TrainingSessions");
+                });
+
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.Video", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Duration")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<int?>("MatchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VideoUrl")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MatchId", "CreatedAt");
+
+                    b.ToTable("Videos");
+                });
+
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.VideoClip", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TagType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal>("TimestampEnd")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<decimal>("TimestampStart")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VideoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId", "TagType");
+
+                    b.HasIndex("VideoId", "TimestampStart");
+
+                    b.ToTable("VideoClips");
+                });
+
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.VideoOverlay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClipId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("FrameTimestamp")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<string>("JsonCanvasData")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClipId", "FrameTimestamp");
+
+                    b.ToTable("VideoOverlays");
                 });
 
             modelBuilder.Entity("FootballAcademy.Domain.Entities.VideoSession", b =>
@@ -1495,6 +1668,46 @@ namespace FootballAcademy.Infrastructure.Persistence.Migrations
                     b.Navigation("AgeGroup");
                 });
 
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.Video", b =>
+                {
+                    b.HasOne("FootballAcademy.Domain.Entities.Match", "Match")
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Match");
+                });
+
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.VideoClip", b =>
+                {
+                    b.HasOne("FootballAcademy.Domain.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FootballAcademy.Domain.Entities.Video", "Video")
+                        .WithMany("Clips")
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.VideoOverlay", b =>
+                {
+                    b.HasOne("FootballAcademy.Domain.Entities.VideoClip", "Clip")
+                        .WithMany("Overlays")
+                        .HasForeignKey("ClipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clip");
+                });
+
             modelBuilder.Entity("FootballAcademy.Domain.Entities.VideoSession", b =>
                 {
                     b.HasOne("FootballAcademy.Domain.Entities.AgeGroup", "AgeGroup")
@@ -1612,6 +1825,16 @@ namespace FootballAcademy.Infrastructure.Persistence.Migrations
                     b.Navigation("AttendanceRecords");
 
                     b.Navigation("Confirmations");
+                });
+
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.Video", b =>
+                {
+                    b.Navigation("Clips");
+                });
+
+            modelBuilder.Entity("FootballAcademy.Domain.Entities.VideoClip", b =>
+                {
+                    b.Navigation("Overlays");
                 });
 #pragma warning restore 612, 618
         }

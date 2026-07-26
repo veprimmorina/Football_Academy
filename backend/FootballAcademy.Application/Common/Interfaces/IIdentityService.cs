@@ -15,6 +15,7 @@ public interface IIdentityService
     Task<bool> UserExistsAsync(string email);
     Task<string?> GetUserIdByEmailAsync(string email);
     Task<bool> AddRoleToUserAsync(string userId, string role);
+    Task<Result<bool>> ChangePasswordAsync(string userId, string currentPassword, string newPassword);
     Task<bool> UpdatePhotoAsync(string userId, string photoUrl);
     Task<UserDto?> GetUserAsync(string userId);
     Task<List<UserDto>> GetUsersInRoleAsync(string role);

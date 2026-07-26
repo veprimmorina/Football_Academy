@@ -18,12 +18,14 @@ public class ApplicationService
     private readonly IApplicationDbContext _db;
     private readonly IIdentityService _identity;
     private readonly IEmailService _email;
+    private readonly INotificationService _notifications;
 
-    public ApplicationService(IApplicationDbContext db, IIdentityService identity, IEmailService email)
+    public ApplicationService(IApplicationDbContext db, IIdentityService identity, IEmailService email, INotificationService notifications)
     {
         _db = db;
         _identity = identity;
         _email = email;
+        _notifications = notifications;
     }
 
     public async Task<ApplicationDto> SubmitAsync(SubmitApplicationRequest req, CancellationToken ct = default)
@@ -46,6 +48,19 @@ public class ApplicationService
         };
         _db.PlayerApplications.Add(app);
         await _db.SaveChangesAsync(ct);
+
+        var admins = await _identity.GetUsersInRoleAsync(Roles.Admin);
+        foreach (var admin in admins)
+        {
+            await _notifications.NotifyUserAsync(
+                admin.Id,
+                NotificationType.General,
+                "Aplikim i ri",
+                $"Ka ardhur një aplikim i ri për {req.ChildFirstName} {req.ChildLastName} nga {req.ParentFullName}.",
+                "/app/applications",
+                null,
+                ct);
+        }
 
         await _email.SendAsync(req.ParentEmail, "Aplikimi u pranua - FC Malisheva Academy",
             $"<p>I/E nderuar {req.ParentFullName},</p><p>Aplikimi për <strong>{req.ChildFirstName} {req.ChildLastName}</strong> u pranua me sukses. Do t'ju kontaktojmë së shpejti.</p><p>FC Malisheva Academy</p>", ct);
@@ -100,6 +115,10 @@ public class ApplicationService
             if (req.AgeGroupId is null)
                 return Result<string?>.Failure("Zgjidhni një grupmoshë për të aprovuar aplikimin.");
 
+            var ageGroup = await _db.AgeGroups.FirstOrDefaultAsync(g => g.Id == req.AgeGroupId.Value, ct);
+            if (ageGroup is null)
+                return Result<string?>.Failure("Grupmosha e zgjedhur nuk u gjet.");
+
             // ── Hap 1: Krijo ose merr llogarinë e prindërit (Parent role). ──────────
             string accountUserId;
             bool accountIsNew = false;
@@ -153,11 +172,84 @@ public class ApplicationService
             {
                 PlayerId = player.Id,
                 EventType = "Joined",
-                Description = $"Aplikimi u aprovua. Lojtari u regjistrua si aktiv në grupmoshën {ageGroupName}.",
+                Description = $"Aplikimi u aprovua. Lojtari u regjistrua si aktiv në grupmoshën {ageGroup.Name}.",
                 ToAgeGroupId = player.AgeGroupId,
                 RecordedByUserId = reviewerUserId
             });
             app.CreatedPlayerId = player.Id;
+            await _db.SaveChangesAsync(ct);
+
+                var now = DateTime.UtcNow;
+                var invoiceExists = await _db.Payments.AnyAsync(p =>
+                    p.PlayerId == player.Id && p.PeriodYear == now.Year && p.PeriodMonth == now.Month, ct);
+
+                if (!invoiceExists)
+                {
+                    _db.Payments.Add(new Payment
+                    {
+                        PlayerId = player.Id,
+                        Amount = 20,
+                        Currency = "EUR",
+                        PeriodYear = now.Year,
+                        PeriodMonth = now.Month,
+                        DueDate = new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month), 23, 59, 59, DateTimeKind.Utc),
+                        Status = PaymentStatus.Pending,
+                        Notes = "Faturë automatike pas aprovimit të aplikimit.",
+                        RecordedByUserId = reviewerUserId
+                    });
+                    await _db.SaveChangesAsync(ct);
+                }
+
+            // ── Hap 4.5: Njoftim në aplikacion për prindin/llogarinë e re. ────────
+            await _notifications.NotifyUserAsync(
+                accountUserId,
+                NotificationType.General,
+                "Aplikimi u aprovua",
+                $"{app.ChildFirstName} {app.ChildLastName} është regjistruar në {ageGroup.Name}.",
+                "/app/players",
+                reviewerUserId,
+                ct);
+
+            // ── Hap 4.6: Krijo / përditëso chat-in e grupmoshës dhe shto të gjithë pjesëmarrësit. ──
+            var participantIds = await _db.Players
+                .Where(p => p.AgeGroupId == ageGroup.Id && p.Status == PlayerStatus.Active)
+                .Select(p => p.ParentUserId ?? p.UserId)
+                .Where(id => id != null)
+                .Distinct()
+                .Select(id => id!)
+                .ToListAsync(ct);
+
+            if (!string.IsNullOrWhiteSpace(ageGroup.HeadCoachUserId))
+                participantIds.Add(ageGroup.HeadCoachUserId);
+
+            participantIds.Add(accountUserId);
+            participantIds = participantIds.Distinct().ToList();
+
+            var conversation = await _db.Conversations
+                .Include(c => c.Participants)
+                .FirstOrDefaultAsync(c => c.AgeGroupId == ageGroup.Id && c.Type == ConversationType.Group, ct);
+
+            if (conversation is null)
+            {
+                conversation = new Conversation
+                {
+                    Title = $"Grupi - {ageGroup.Name}",
+                    Type = ConversationType.Group,
+                    AgeGroupId = ageGroup.Id,
+                    CreatedByUserId = reviewerUserId
+                };
+                _db.Conversations.Add(conversation);
+            }
+
+            var existingParticipants = conversation.Participants.Select(p => p.UserId).ToHashSet();
+            foreach (var userId in participantIds.Where(id => !existingParticipants.Contains(id)))
+            {
+                conversation.Participants.Add(new ConversationParticipant
+                {
+                    UserId = userId,
+                    IsAdmin = userId == ageGroup.HeadCoachUserId
+                });
+            }
             await _db.SaveChangesAsync(ct);
 
             // ── Hap 5: Dërgo email konfirmimi me kredencialet. ────────────────────
@@ -167,7 +259,7 @@ public class ApplicationService
 
             await _email.SendAsync(app.ParentEmail, "✅ Aplikimi u aprovua — FC Malisheva Academy",
                 $@"<h2>Urime! {app.ChildFirstName} u pranua!</h2>
-                   <p>Fëmija juaj <strong>{app.ChildFirstName} {app.ChildLastName}</strong> u pranua në akademinë e FC Malisheva, grupmoshe <strong>{ageGroupName}</strong>.</p>
+                   <p>Fëmija juaj <strong>{app.ChildFirstName} {app.ChildLastName}</strong> u pranua në akademinë e FC Malisheva, grupmoshe <strong>{ageGroup.Name}</strong>.</p>
                    {loginInfo}
                    <p><a href='http://localhost:5173/login'>Hyr në portal →</a></p>
                    <p>FC Malisheva Academy</p>", ct);
@@ -176,8 +268,10 @@ public class ApplicationService
         {
             await _db.SaveChangesAsync(ct);
             if (req.Status == ApplicationStatus.Rejected)
+            {
                 await _email.SendAsync(app.ParentEmail, "Përditësim i aplikimit - FC Malisheva Academy",
                     $"<p>I/E nderuar {app.ParentFullName}, faleminderit për interesimin. Për fat të keq aplikimi nuk u pranua këtë herë.</p>", ct);
+            }
         }
 
         return Result<string?>.Success(tempPassword);

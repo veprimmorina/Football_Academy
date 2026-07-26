@@ -86,6 +86,18 @@ public class IdentityService : IIdentityService
         return result.Succeeded;
     }
 
+    public async Task<Result<bool>> ChangePasswordAsync(string userId, string currentPassword, string newPassword)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null) return Result<bool>.Failure("Përdoruesi nuk u gjet.");
+
+        var changed = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!changed.Succeeded)
+            return Result<bool>.Failure(string.Join("; ", changed.Errors.Select(e => e.Description)));
+
+        return Result<bool>.Success(true);
+    }
+
     public async Task<bool> UpdatePhotoAsync(string userId, string photoUrl)
     {
         var user = await _userManager.FindByIdAsync(userId);

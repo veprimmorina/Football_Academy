@@ -51,7 +51,7 @@ export default function Chat() {
       <PageHeader title="Mesazhet" subtitle="Komunikim me trajnerët dhe prindërit" icon="fa-comments"
         actions={<button className="btn btn-primary btn-sm" onClick={() => setModal(true)}><i className="fa-solid fa-plus" /> Bisedë e re</button>} />
 
-      <div className="card" style={{ padding: 0, display: 'grid', gridTemplateColumns: '300px 1fr', height: '70vh', overflow: 'hidden' }}>
+      <div className="chat-shell card" style={{ padding: 0, display: 'grid', gridTemplateColumns: '300px 1fr', height: '70vh', minHeight: 480, overflow: 'hidden' }}>
         <div style={{ borderRight: '1px solid var(--border)', overflowY: 'auto' }}>
           {convos.length === 0 ? <p className="text-muted text-sm" style={{ padding: 16 }}>Pa biseda ende.</p> : convos.map((c) => (
             <div key={c.id} onClick={() => setActive(c)} className="flex items-center gap-1" style={{ padding: '14px 16px', cursor: 'pointer', borderBottom: '1px solid var(--border)', background: active?.id === c.id ? 'var(--primary-50)' : 'transparent' }}>
@@ -68,13 +68,13 @@ export default function Chat() {
           ))}
         </div>
 
-        <div className="flex-col" style={{ minWidth: 0 }}>
+        <div className="flex-col" style={{ minWidth: 0, minHeight: 0, height: '100%' }}>
           {!active ? <div className="flex items-center" style={{ flex: 1, justifyContent: 'center', color: 'var(--text-muted)' }}>Zgjidh një bisedë</div> : (
             <>
               <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', fontWeight: 700 }}>
                 {active.type === 'Direct' && active.otherParticipantName ? active.otherParticipantName : (active.title || 'Bisedë')}
               </div>
-              <div style={{ flex: 1, overflowY: 'auto', padding: 18, background: 'var(--surface-2)' }}>
+              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 18, background: 'var(--surface-2)' }}>
                 {messages.map((m, i) => {
                   const mine = m.senderUserId === user.id
                   // Shfaq emrin + titullin vetëm herën e parë kur ndryshon dërguesi
@@ -83,15 +83,20 @@ export default function Chat() {
                   return (
                     <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start', marginBottom: 6 }}>
                       {showHeader && (
-                        <div style={{ marginBottom: 4, paddingLeft: 4 }}>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary)' }}>
-                            {m.senderName}
-                          </span>
-                          {m.senderTitle && (
-                            <span style={{ fontSize: '0.70rem', color: 'var(--text-muted)', marginLeft: 6 }}>
-                              {m.senderTitle}
+                        <div style={{ marginBottom: 4, paddingLeft: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                          {m.senderPhotoUrl
+                            ? <img src={m.senderPhotoUrl} alt={m.senderName} style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border)' }} />
+                            : <div className="avatar avatar-sm">{initials(m.senderName)}</div>}
+                          <div>
+                            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary)' }}>
+                              {m.senderName}
                             </span>
-                          )}
+                            {m.senderTitle && (
+                              <span style={{ fontSize: '0.70rem', color: 'var(--text-muted)', marginLeft: 6 }}>
+                                {m.senderTitle}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       )}
                       <div style={{

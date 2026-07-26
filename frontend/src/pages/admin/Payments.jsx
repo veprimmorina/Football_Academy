@@ -17,15 +17,25 @@ export default function Payments() {
   const [tab,   setTab]   = useState('Pending')
   const [list,  setList]  = useState(null)
   const [stats, setStats] = useState(null)
+  const [groups, setGroups] = useState([])
+  const [ageGroupId, setAgeGroupId] = useState('')
+  const [month, setMonth] = useState('')
+  const [year, setYear] = useState(new Date().getFullYear())
   const [modal, setModal] = useState(false)
   const [grid,  setGrid]  = useState(null)   // { playerId, year }
 
   const load = () => {
     setList(null)
-    paymentsApi.byStatus(tab || undefined).then(setList).catch(() => setList([]))
+    paymentsApi.byStatus({
+      status: tab || undefined,
+      ageGroupId: ageGroupId ? Number(ageGroupId) : undefined,
+      month: month ? Number(month) : undefined,
+      year: year ? Number(year) : undefined,
+    }).then(setList).catch(() => setList([]))
     paymentsApi.adminStats().then(setStats).catch(() => {})
   }
-  useEffect(load, [tab])
+  useEffect(() => { ageGroupsApi.all().then(setGroups).catch(() => setGroups([])) }, [])
+  useEffect(load, [tab, ageGroupId, month, year])
 
   const markPaid = async (p) => {
     try {
@@ -46,14 +56,11 @@ export default function Payments() {
         title="Pagesat"
         subtitle="Tarifat mujore të akademisë"
         icon="fa-credit-card"
-        actions={<>
-          <button className="btn btn-outline" onClick={remind}>
-            <i className="fa-solid fa-bell" /> Kujtesa
-          </button>
+        actions={
           <button className="btn btn-primary" onClick={() => setModal(true)}>
             <i className="fa-solid fa-plus" /> Shto fatura
           </button>
-        </>}
+        }
       />
 
       {/* ── Stats cards ─────────────────────────────────────────────────── */}
@@ -82,6 +89,28 @@ export default function Payments() {
             {t ? paymentStatusLabels[t] : 'Të gjitha'}
           </button>
         ))}
+      </div>
+
+      <div className="card mb-3" style={{ padding: 12, background: 'var(--surface-2)' }}>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+          <select className="select" value={ageGroupId} onChange={(e) => setAgeGroupId(e.target.value)}>
+            <option value="">Të gjitha grupmoshat</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+          <select className="select" value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">Të gjithë muajt</option>
+            {months.map((m, idx) => <option key={m} value={idx + 1}>{m}</option>)}
+          </select>
+          <input
+            className="input"
+            type="number"
+            min="2020"
+            step="1"
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value) || new Date().getFullYear())}
+            placeholder="Viti"
+          />
+        </div>
       </div>
 
       {/* ── Payments table ──────────────────────────────────────────────── */}

@@ -95,7 +95,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── Row 2: secondary metrics ─────────────────────────────── */}
-      <div className="grid grid-4 mb-4">
+      <div className="grid grid-4 mb-4 pb-5" style={{ paddingBottom: '20px' }}>
         <StatCard icon="fa-layer-group" value={stats.totalAgeGroups} label="Grupmosha aktive"
           color="#8e44ad" delay={0.2} />
         <StatCard icon="fa-percent" value={`${stats.averageAttendance}%`} label="Pjesëmarrje mesatare"
@@ -109,7 +109,8 @@ export default function Dashboard() {
 
       {/* ── Recent match results strip ───────────────────────────── */}
       {recentMatches.length > 0 && (
-        <motion.div className="card mb-4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <div style={{ marginBottom: '20px' }}>
+        <motion.div className="card mb-4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} style={{ marginBotom: '20px' }}>
           <h3 className="card-title mb-3">
             <i className="fa-solid fa-clock-rotate-left" style={{ color: 'var(--primary)' }} /> Rezultatet e fundit
           </h3>
@@ -141,6 +142,7 @@ export default function Dashboard() {
             })}
           </div>
         </motion.div>
+        </div>
       )}
 
       {/* ── Charts row ───────────────────────────────────────────── */}

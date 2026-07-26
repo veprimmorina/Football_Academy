@@ -27,6 +27,11 @@ export const fmtTime = (d) => d ? new Date(d).toLocaleTimeString('sq-AL', { hour
 export const initials = (name = '') =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('')
 
-// Converts an <input type="date"> / "datetime-local" value to an ISO string the
-// API's System.Text.Json can parse.
-export const toIso = (val) => (val ? new Date(val).toISOString() : null)
+// Converts <input type="date"> / "datetime-local" to an ISO string while
+// preserving the local wall-clock value selected by the user.
+export const toIso = (val) => {
+  if (!val) return null
+  const d = new Date(val)
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString()
+}

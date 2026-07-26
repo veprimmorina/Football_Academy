@@ -16,11 +16,24 @@ export default function Notifications() {
   const load = () => notificationsApi.list(false).then(setList)
   useEffect(() => { load() }, [])
 
+  const notifyBellRefresh = () => window.dispatchEvent(new Event('notifications:refresh'))
+
   const open = async (n) => {
-    if (!n.isRead) { await notificationsApi.markRead(n.id); load() }
-    if (n.link) navigate(n.link.startsWith('/app') ? n.link : `/app${n.link}`)
+    if (!n.isRead) {
+      await notificationsApi.markRead(n.id)
+      notifyBellRefresh()
+      load()
+    }
+    if (n.link) {
+      const normalized = n.link === '/app/admin/applications' ? '/app/applications' : n.link
+      navigate(normalized.startsWith('/app') ? normalized : `/app${normalized}`)
+    }
   }
-  const allRead = async () => { await notificationsApi.markAllRead(); load() }
+  const allRead = async () => {
+    await notificationsApi.markAllRead()
+    notifyBellRefresh()
+    load()
+  }
 
   if (!list) return <Spinner />
   return (

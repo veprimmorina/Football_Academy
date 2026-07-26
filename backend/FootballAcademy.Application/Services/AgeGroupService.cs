@@ -1,6 +1,7 @@
 using FootballAcademy.Application.Common.Interfaces;
 using FootballAcademy.Application.DTOs;
 using FootballAcademy.Domain.Entities;
+using FootballAcademy.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace FootballAcademy.Application.Services;
@@ -35,6 +36,7 @@ public class AgeGroupService
         };
         _db.AgeGroups.Add(group);
         await _db.SaveChangesAsync(ct);
+        await EnsureGroupConversationAsync(group.Id, group.Name, group.HeadCoachUserId, ct);
         return new AgeGroupDto(group.Id, group.Name, group.MinBirthYear, group.MaxBirthYear,
             group.Description, group.HeadCoachUserId, 0);
     }
@@ -49,6 +51,7 @@ public class AgeGroupService
         group.Description = req.Description;
         group.HeadCoachUserId = req.HeadCoachUserId;
         await _db.SaveChangesAsync(ct);
+        await EnsureGroupConversationAsync(group.Id, group.Name, group.HeadCoachUserId, ct);
         return true;
     }
 
@@ -59,6 +62,7 @@ public class AgeGroupService
         if (group is null) return false;
         group.HeadCoachUserId = trainerUserId;
         await _db.SaveChangesAsync(ct);
+        await EnsureGroupConversationAsync(id, group.Name, trainerUserId, ct);
         return true;
     }
 
@@ -88,5 +92,51 @@ public class AgeGroupService
         _db.AgeGroups.Remove(group);
         await _db.SaveChangesAsync(ct);
         return true;
+    }
+
+    private async Task EnsureGroupConversationAsync(int ageGroupId, string groupName, string? headCoachUserId, CancellationToken ct)
+    {
+        var conversation = await _db.Conversations
+            .Include(c => c.Participants)
+            .FirstOrDefaultAsync(c => c.AgeGroupId == ageGroupId && c.Type == ConversationType.Group, ct);
+
+        if (conversation is null)
+        {
+            conversation = new Conversation
+            {
+                Title = $"Grupi - {groupName}",
+                Type = ConversationType.Group,
+                AgeGroupId = ageGroupId,
+                CreatedByUserId = headCoachUserId
+            };
+            _db.Conversations.Add(conversation);
+        }
+        else
+        {
+            conversation.Title = $"Grupi - {groupName}";
+        }
+
+        var participantIds = await _db.Players
+            .Where(p => p.AgeGroupId == ageGroupId && p.Status == PlayerStatus.Active)
+            .Select(p => p.ParentUserId ?? p.UserId)
+            .Where(id => id != null)
+            .Distinct()
+            .Select(id => id!)
+            .ToListAsync(ct);
+
+        if (!string.IsNullOrWhiteSpace(headCoachUserId))
+            participantIds.Add(headCoachUserId);
+
+        var existing = conversation.Participants.Select(p => p.UserId).ToHashSet();
+        foreach (var userId in participantIds.Distinct().Where(id => !existing.Contains(id)))
+        {
+            conversation.Participants.Add(new ConversationParticipant
+            {
+                UserId = userId,
+                IsAdmin = userId == headCoachUserId
+            });
+        }
+
+        await _db.SaveChangesAsync(ct);
     }
 }

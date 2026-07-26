@@ -18,38 +18,56 @@ public class MatchService
         _notifications = notifications;
     }
 
-    public async Task<List<MatchDto>> GetAsync(int? ageGroupId, bool upcomingOnly, int? seasonId = null, CancellationToken ct = default)
+    private static IQueryable<Match> ApplyStatusFilter(IQueryable<Match> query, string status)
+    {
+        var now = DateTime.UtcNow;
+        var normalized = (status ?? "upcoming").Trim().ToLowerInvariant();
+
+        return normalized switch
+        {
+            "completed" => query.Where(m => m.IsClosed || m.KickOff < now || m.Result != MatchResult.NotPlayed),
+            "all" => query,
+            _ => query.Where(m => !m.IsClosed && m.KickOff >= now && m.Result == MatchResult.NotPlayed)
+        };
+    }
+
+    public async Task<List<MatchDto>> GetAsync(int? ageGroupId, bool upcomingOnly, int? seasonId = null, string status = "upcoming", CancellationToken ct = default)
     {
         var query = _db.Matches.Include(m => m.AgeGroup).Include(m => m.Season).AsQueryable();
         if (ageGroupId is not null) query = query.Where(m => m.AgeGroupId == ageGroupId);
-        if (upcomingOnly) query = query.Where(m => m.KickOff >= DateTime.UtcNow.Date);
         if (seasonId is not null) query = query.Where(m => m.SeasonId == seasonId);
+        query = upcomingOnly ? query.Where(m => m.KickOff >= DateTime.UtcNow.Date) : ApplyStatusFilter(query, status);
 
         var matches = await query.OrderBy(m => m.KickOff).ToListAsync(ct);
         return matches.Select(m => m.ToDto()).ToList();
     }
 
     /// <summary>Ndeshjet e grupmoshave ku prindi/lojtari ka fëmijë aktiv.</summary>
-    public async Task<List<MatchDto>> GetForParentAsync(string parentUserId, int? seasonId = null, CancellationToken ct = default)
+    public async Task<List<MatchDto>> GetForParentAsync(string parentUserId, int? seasonId = null, string status = "upcoming", CancellationToken ct = default)
     {
-        var ageGroupIds = await _db.Players
+        var starts = await _db.Players
             .Where(p => (p.ParentUserId == parentUserId || p.UserId == parentUserId)
                         && p.Status == PlayerStatus.Active)
-            .Select(p => p.AgeGroupId)
-            .Distinct()
+            .Select(p => new { p.AgeGroupId, p.JoinDate })
             .ToListAsync(ct);
+
+        var ageGroupIds = starts.Select(x => x.AgeGroupId).Distinct().ToList();
 
         var query = _db.Matches
             .Include(m => m.AgeGroup).Include(m => m.Season)
             .Where(m => ageGroupIds.Contains(m.AgeGroupId));
         if (seasonId is not null) query = query.Where(m => m.SeasonId == seasonId);
+        query = ApplyStatusFilter(query, status);
 
-        var matches = await query.OrderByDescending(m => m.KickOff).ToListAsync(ct);
-        return matches.Select(m => m.ToDto()).ToList();
+        var matches = await query.OrderBy(m => m.KickOff).ToListAsync(ct);
+        return matches
+            .Where(m => starts.Where(s => s.AgeGroupId == m.AgeGroupId).Select(s => s.JoinDate).DefaultIfEmpty(DateTime.MaxValue).Min() <= m.KickOff)
+            .Select(m => m.ToDto())
+            .ToList();
     }
 
     /// <summary>Ndeshjet e grupmoshave të caktuara tek trajneri.</summary>
-    public async Task<List<MatchDto>> GetForTrainerAsync(string trainerUserId, int? seasonId = null, CancellationToken ct = default)
+    public async Task<List<MatchDto>> GetForTrainerAsync(string trainerUserId, int? seasonId = null, string status = "upcoming", CancellationToken ct = default)
     {
         var ageGroupIds = await _db.AgeGroups
             .Where(g => g.HeadCoachUserId == trainerUserId)
@@ -60,8 +78,9 @@ public class MatchService
             .Include(m => m.AgeGroup).Include(m => m.Season)
             .Where(m => ageGroupIds.Contains(m.AgeGroupId));
         if (seasonId is not null) query = query.Where(m => m.SeasonId == seasonId);
+        query = ApplyStatusFilter(query, status);
 
-        var matches = await query.OrderByDescending(m => m.KickOff).ToListAsync(ct);
+        var matches = await query.OrderBy(m => m.KickOff).ToListAsync(ct);
         return matches.Select(m => m.ToDto()).ToList();
     }
 
@@ -111,6 +130,7 @@ public class MatchService
         match.GoalsFor = req.GoalsFor;
         match.GoalsAgainst = req.GoalsAgainst;
         match.Summary = req.Summary;
+        match.IsClosed = req.Result != MatchResult.NotPlayed;
         await _db.SaveChangesAsync(ct);
         return true;
     }
@@ -130,11 +150,19 @@ public class MatchService
         var match = await _db.Matches.FindAsync(new object[] { req.MatchId }, ct);
         if (match is null) return false;
 
+        var joinDates = await _db.Players
+            .Where(p => req.Appearances.Select(a => a.PlayerId).Contains(p.Id))
+            .Select(p => new { p.Id, p.JoinDate })
+            .ToDictionaryAsync(x => x.Id, x => x.JoinDate, ct);
+
         var existing = await _db.MatchAppearances
             .Where(a => a.MatchId == req.MatchId).ToListAsync(ct);
 
         foreach (var e in req.Appearances)
         {
+            if (joinDates.TryGetValue(e.PlayerId, out var joinDate) && joinDate > match.KickOff)
+                continue;
+
             var app = existing.FirstOrDefault(a => a.PlayerId == e.PlayerId);
             if (app is null)
             {
@@ -195,4 +223,21 @@ public class MatchService
                 a.IsStarter, a.IsCalledUp, a.PositionPlayed, a.MinutesPlayed,
                 a.Goals, a.Assists, a.Card, a.CoachRating, a.Notes))
             .ToListAsync(ct);
+
+    public async Task<bool> CanParentOrPlayerConfirmAttendanceAsync(int matchId, int playerId, string currentUserId, CancellationToken ct = default)
+    {
+        var match = await _db.Matches.FirstOrDefaultAsync(m => m.Id == matchId, ct);
+        if (match is null) return false;
+        if (match.IsClosed) return false;
+        if (match.KickOff <= DateTime.UtcNow) return false;
+
+        var player = await _db.Players.FirstOrDefaultAsync(p => p.Id == playerId, ct);
+        if (player is null) return false;
+        if (player.JoinDate > match.KickOff) return false;
+
+        var ownerMatches = player.ParentUserId == currentUserId || player.UserId == currentUserId;
+        if (!ownerMatches) return false;
+
+        return await _db.MatchAppearances.AnyAsync(a => a.MatchId == matchId && a.PlayerId == playerId && a.IsCalledUp, ct);
+    }
 }

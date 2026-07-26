@@ -25,3 +25,9 @@ public interface INotificationService
     Task NotifyUserAsync(string userId, Domain.Enums.NotificationType type, string title, string message, string? link = null, string? sentBy = null, CancellationToken ct = default);
     Task NotifyAgeGroupAsync(int ageGroupId, Domain.Enums.NotificationType type, string title, string message, string? link = null, string? sentBy = null, CancellationToken ct = default);
 }
+
+/// <summary>Dispatches browser push notifications for the current notification fan-out.</summary>
+public interface IPushNotificationSender
+{
+    Task SendAsync(string userId, string title, string message, string? link = null, CancellationToken ct = default);
+}

@@ -21,10 +21,12 @@ export default function MatchDetail() {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [resultModal, setResultModal] = useState(false)
+  const [confirmModal, setConfirmModal] = useState(false)
   const [hasSavedOnce, setHasSavedOnce] = useState(false)
-  const [editingIds, setEditingIds] = useState(new Set())
+  const [editMode, setEditMode] = useState(false)
 
   const isPast = match ? new Date(match.kickOff) < new Date() : false
+  const isClosed = !!match?.isClosed
 
   const loadAll = async () => {
     const m = await matchesApi.get(id)
@@ -33,16 +35,17 @@ export default function MatchDetail() {
       playersApi.paged({ ageGroupId: m.ageGroupId, pageSize: 200 }),
       matchesApi.lineup(id),
     ])
-    setRoster(players.items)
+    const eligible = players.items.filter((p) => !p.joinDate || new Date(p.joinDate) <= new Date(m.kickOff))
+    setRoster(eligible)
     const r = {}
-    players.items.forEach((p) => {
-      r[p.id] = { playerId: p.id, isCalledUp: false, isStarter: false, minutesPlayed: 0, goals: 0, assists: 0, card: 'None', coachRating: null, notes: '' }
+    eligible.forEach((p) => {
+      r[p.id] = { playerId: p.id, playerName: p.fullName, isCalledUp: false, isStarter: false, minutesPlayed: 0, goals: 0, assists: 0, card: 'None', coachRating: null, notes: '' }
     })
     lineup.forEach((l) => { r[l.playerId] = { ...r[l.playerId], ...l, playerId: l.playerId } })
     setRows(r)
     if (lineup.length > 0) {
       setHasSavedOnce(true)
-      setEditingIds(new Set())
+      setEditMode(false)
     }
   }
 
@@ -53,21 +56,32 @@ export default function MatchDetail() {
     [pid]: { ...r[pid], isCalledUp: !r[pid].isCalledUp, isStarter: !r[pid].isCalledUp ? r[pid].isStarter : false }
   }))
   const upd = (pid, k, v) => setRows((r) => ({ ...r, [pid]: { ...r[pid], [k]: v } }))
-  const toggleEdit = (pid) => setEditingIds((prev) => {
-    const next = new Set(prev)
-    if (next.has(pid)) next.delete(pid); else next.add(pid)
-    return next
-  })
+  const openConfirm = () => {
+    const calledUp = Object.values(rows).filter((r) => r.isCalledUp)
+    if (!calledUp.length) {
+      toast.error('Duhet të keni të paktën një lojtar të ftuar.')
+      return
+    }
+    setConfirmModal(true)
+  }
 
-  const saveLineup = async () => {
+  const saveLineup = async ({ result, goalsFor, goalsAgainst, summary }) => {
     setBusy(true)
     try {
       const appearances = Object.values(rows).filter((r) => r.isCalledUp)
       await matchesApi.saveLineup(id, { matchId: Number(id), appearances })
+      await matchesApi.updateResult(id, {
+        result,
+        goalsFor: Number(goalsFor),
+        goalsAgainst: Number(goalsAgainst),
+        summary,
+      })
       setHasSavedOnce(true)
-      setEditingIds(new Set())
+      setEditMode(false)
       setSaved(true)
-      toast.success('Formacioni u ruajt.')
+      setConfirmModal(false)
+      toast.success('Të dhënat u konfirmuan dhe ndeshja kaloi në status të përfunduar.')
+      await loadAll()
       setTimeout(() => setSaved(false), 3000)
     } catch (err) { toast.error(apiError(err)) } finally { setBusy(false) }
   }
@@ -96,8 +110,10 @@ export default function MatchDetail() {
         </p>
         <div className="flex items-center justify-center gap-2 mt-2">
           <StatusBadge label={matchResultLabels[match.result]} tone={resultTone[match.result]} />
-          {isPast
-            ? <span className="badge badge-gray"><i className="fa-solid fa-check" /> Luajtur</span>
+          {isClosed
+            ? <span className="badge badge-gray"><i className="fa-solid fa-check" /> E përfunduar</span>
+            : isPast
+            ? <span className="badge badge-gray"><i className="fa-solid fa-clock" /> Ka kaluar orari</span>
             : <span className="badge badge-green"><i className="fa-solid fa-clock" /> E ardhshme</span>}
         </div>
         {staff && (
@@ -122,17 +138,26 @@ export default function MatchDetail() {
           busy={busy}
           saved={saved}
           hasSavedOnce={hasSavedOnce}
-          editingIds={editingIds}
+          editMode={editMode}
           onToggle={toggle}
           onUpd={upd}
-          onToggleEdit={toggleEdit}
-          onSave={saveLineup}
+          onToggleEditMode={() => setEditMode((x) => !x)}
+          onSave={openConfirm}
         />
       ) : (
-        isPast
+        (isPast || isClosed)
           ? <LineupView matchId={id} />
           : <ParentRsvpBlock match={match} toast={toast} />
       )}
+
+      <ConfirmLineupModal
+        open={confirmModal}
+        match={match}
+        rows={rows}
+        busy={busy}
+        onClose={() => setConfirmModal(false)}
+        onConfirm={saveLineup}
+      />
 
       <ResultModal
         open={resultModal}
@@ -147,21 +172,16 @@ export default function MatchDetail() {
 
 // ── Staff lineup editor ───────────────────────────────────────────────────────
 
-function LineupEditor({ roster, rows, isPast, busy, saved, hasSavedOnce, editingIds, onToggle, onUpd, onToggleEdit, onSave }) {
+function LineupEditor({ roster, rows, isPast, busy, saved, hasSavedOnce, editMode, onToggle, onUpd, onToggleEditMode, onSave }) {
   const calledUp    = Object.values(rows).filter((r) => r.isCalledUp)
   const goals       = calledUp.reduce((s, r) => s + (r.goals || 0), 0)
   const assists     = calledUp.reduce((s, r) => s + (r.assists || 0), 0)
   const yellowCards = calledUp.filter((r) => r.card === 'Yellow' || r.card === 'SecondYellow').length
   const redCards    = calledUp.filter((r) => r.card === 'Red' || r.card === 'SecondYellow').length
 
-  // Called-up players first, then alphabetical within each group
-  const sortedRoster = [...roster].sort((a, b) => {
-    const aUp = !!rows[a.id]?.isCalledUp
-    const bUp = !!rows[b.id]?.isCalledUp
-    if (aUp && !bUp) return -1
-    if (!aUp && bUp) return 1
-    return a.fullName.localeCompare(b.fullName)
-  })
+  const sortedRoster = [...roster].sort((a, b) => a.fullName.localeCompare(b.fullName))
+  const calledUpRoster = sortedRoster.filter((p) => rows[p.id]?.isCalledUp)
+  const locked = hasSavedOnce && !editMode
 
   return (
     <div className="flex-col gap-3">
@@ -183,26 +203,46 @@ function LineupEditor({ roster, rows, isPast, busy, saved, hasSavedOnce, editing
             Formacioni &amp; Statistikat
           </h3>
           <div className="flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
+            {hasSavedOnce && !editMode && <span className="text-xs text-muted"><i className="fa-solid fa-lock" /> Fushat janë të bllokuara.</span>}
             {hasSavedOnce && (
-              <span className="text-xs" style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <i className="fa-solid fa-lock" style={{ color: 'var(--primary)', fontSize: '0.7rem' }} />
-                Klikoni lapsin për të edituar një rresht
-              </span>
+              <button className={`btn btn-sm ${editMode ? 'btn-primary' : 'btn-outline'}`} onClick={onToggleEditMode}>
+                <i className={`fa-solid ${editMode ? 'fa-lock-open' : 'fa-pencil'}`} />
+                {editMode ? ' Mbyll editimin' : ' Edito lojtarët e ftuar'}
+              </button>
             )}
             <span className="text-xs text-muted">
-              {isPast ? 'Plotëso statistikat e ndeshjes' : 'Zgjidh thirrjet — statistikat pas ndeshjes'}
+              {isPast ? 'Përditëso statistikat e ndeshjes' : 'Përzgjidh lojtarët e ftuar dhe plotëso statistikat'}
             </span>
           </div>
         </div>
 
-        {roster.length === 0 ? (
+        {(!hasSavedOnce || editMode) && (
+          <div className="card mb-2" style={{ background: 'var(--surface-2)' }}>
+            <p className="text-sm mb-2" style={{ fontWeight: 600 }}>
+              <i className="fa-solid fa-user-check" style={{ marginRight: 6, color: 'var(--primary)' }} />
+              Lojtarët e ftuar për këtë ndeshje
+            </p>
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 8 }}>
+              {sortedRoster.map((p) => {
+                const active = !!rows[p.id]?.isCalledUp
+                return (
+                  <label key={p.id} className="flex items-center gap-2" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px' }}>
+                    <input type="checkbox" checked={active} onChange={() => onToggle(p.id)} />
+                    <span className="text-sm" style={{ fontWeight: active ? 700 : 500 }}>{p.fullName}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {calledUpRoster.length === 0 ? (
           <EmptyState icon="fa-users" title="Nuk ka lojtarë në këtë grupmoshë" />
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">
               <thead>
                 <tr>
-                  <th style={{ width: 40 }}>Thirrur</th>
                   <th>Lojtari</th>
                   <th style={{ width: 80 }}>Titullar</th>
                   <th style={{ width: 68 }}>Min</th>
@@ -211,33 +251,19 @@ function LineupEditor({ roster, rows, isPast, busy, saved, hasSavedOnce, editing
                   <th style={{ width: 108 }}>Karton</th>
                   <th style={{ width: 68 }}>Rating</th>
                   <th style={{ minWidth: 140 }}>Koment</th>
-                  {hasSavedOnce && <th style={{ width: 44 }}></th>}
                 </tr>
               </thead>
               <tbody>
-                {sortedRoster.map((p) => {
+                {calledUpRoster.map((p) => {
                   const r       = rows[p.id] || {}
                   const active  = !!r.isCalledUp
-                  const locked  = active && hasSavedOnce && !editingIds.has(p.id)
-                  const editing = active && (!hasSavedOnce || editingIds.has(p.id))
+                  const editing = active && (!hasSavedOnce || editMode)
 
                   return (
                     <tr key={p.id} style={{
-                      opacity: active ? 1 : 0.38,
                       background: editing ? 'rgba(0,48,135,0.04)' : undefined,
                       transition: 'background 0.15s',
                     }}>
-                      {/* Thirrur */}
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={active}
-                          onChange={() => onToggle(p.id)}
-                          disabled={locked}
-                          style={{ width: 18, height: 18, cursor: locked ? 'default' : 'pointer' }}
-                        />
-                      </td>
-
                       {/* Emri */}
                       <td style={{ fontWeight: active ? 700 : 400, whiteSpace: 'nowrap' }}>{p.fullName}</td>
 
@@ -335,33 +361,6 @@ function LineupEditor({ roster, rows, isPast, busy, saved, hasSavedOnce, editing
                             onChange={(e) => onUpd(p.id, 'notes', e.target.value)} />
                         )}
                       </td>
-
-                      {/* Pencil toggle — appears only after first save */}
-                      {hasSavedOnce && (
-                        <td>
-                          {active && (
-                            <button
-                              title={locked ? 'Edito këtë rresht' : 'Mbyll editimin'}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: 30,
-                                height: 30,
-                                borderRadius: 6,
-                                border: `1px solid ${editing ? 'var(--primary)' : 'var(--border)'}`,
-                                background: editing ? 'var(--primary)' : 'transparent',
-                                color: editing ? '#fff' : 'var(--text-muted)',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s',
-                              }}
-                              onClick={() => onToggleEdit(p.id)}
-                            >
-                              <i className={`fa-solid ${editing ? 'fa-lock-open' : 'fa-pencil'}`} style={{ fontSize: '0.7rem' }} />
-                            </button>
-                          )}
-                        </td>
-                      )}
                     </tr>
                   )
                 })}
@@ -380,14 +379,100 @@ function LineupEditor({ roster, rows, isPast, busy, saved, hasSavedOnce, editing
             ? <><i className="fa-solid fa-circle-check" /> U ruajt!</>
             : <><i className="fa-solid fa-floppy-disk" /> Ruaj formacionin</>}
         </button>
-        {hasSavedOnce && !saved && (
+        {hasSavedOnce && !saved && !editMode && (
           <span className="text-xs text-muted">
             <i className="fa-solid fa-circle-info" style={{ marginRight: 4 }} />
-            Pas ruajtjes, klikoni <i className="fa-solid fa-pencil" /> për të edituar rreshtat individualisht.
+            Klikoni <i className="fa-solid fa-pencil" /> për të aktivizuar editimin e lojtarëve të ftuar.
           </span>
         )}
       </div>
     </div>
+  )
+}
+
+function ConfirmLineupModal({ open, match, rows, busy, onClose, onConfirm }) {
+  const calledUp = Object.values(rows).filter((r) => r.isCalledUp)
+  const [f, setF] = useState({ result: 'Win', goalsFor: 0, goalsAgainst: 0, summary: '' })
+
+  useEffect(() => {
+    if (!open || !match) return
+    setF({
+      result: match.result === 'NotPlayed' ? 'Win' : match.result,
+      goalsFor: Number(match.goalsFor || 0),
+      goalsAgainst: Number(match.goalsAgainst || 0),
+      summary: match.summary || '',
+    })
+  }, [open, match])
+
+  const scorers = calledUp.filter((r) => Number(r.goals || 0) > 0)
+  const assisters = calledUp.filter((r) => Number(r.assists || 0) > 0)
+  const cards = calledUp.filter((r) => r.card && r.card !== 'None')
+
+  const submit = async (e) => {
+    e.preventDefault()
+    await onConfirm(f)
+  }
+
+  if (!open) return null
+  return (
+    <Modal open={open} onClose={onClose} title="Konfirmo rezultatin & ngjarjet" width={760}>
+      <form onSubmit={submit}>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
+          <div className="field"><label className="label">Rezultati</label>
+            <select className="select" value={f.result} onChange={(e) => setF((x) => ({ ...x, result: e.target.value }))}>
+              <option value="Win">Fitore</option>
+              <option value="Draw">Barazim</option>
+              <option value="Loss">Humbje</option>
+            </select>
+          </div>
+          <div className="field"><label className="label">Gola pro</label>
+            <input className="input" type="number" min="0" value={f.goalsFor} onChange={(e) => setF((x) => ({ ...x, goalsFor: e.target.value }))} />
+          </div>
+          <div className="field"><label className="label">Gola kundër</label>
+            <input className="input" type="number" min="0" value={f.goalsAgainst} onChange={(e) => setF((x) => ({ ...x, goalsAgainst: e.target.value }))} />
+          </div>
+        </div>
+
+        <div className="card" style={{ background: 'var(--surface-2)', marginBottom: 10 }}>
+          <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <strong><i className="fa-solid fa-chart-line" style={{ color: 'var(--primary)', marginRight: 6 }} />Përmbledhja e ndeshjes</strong>
+            <span className="badge badge-blue">{match?.isHome ? 'FC Malisheva' : match?.opponent} {f.goalsFor} - {f.goalsAgainst} {match?.isHome ? match?.opponent : 'FC Malisheva'}</span>
+          </div>
+          <div className="text-xs text-muted mt-1">Lojtarë të ftuar: {calledUp.length}</div>
+        </div>
+
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10 }}>
+          <div className="card">
+            <h4 className="text-sm mb-1"><i className="fa-solid fa-futbol" style={{ marginRight: 6 }} />Golashenuesit</h4>
+            {scorers.length ? scorers.map((s) => <div key={`sc-${s.playerId}`} className="text-sm">{s.playerName} <strong>x{s.goals}</strong></div>) : <div className="text-sm text-muted">Pa gola të regjistruara.</div>}
+          </div>
+          <div className="card">
+            <h4 className="text-sm mb-1"><i className="fa-solid fa-hands-helping" style={{ marginRight: 6 }} />Asistuesit</h4>
+            {assisters.length ? assisters.map((a) => <div key={`as-${a.playerId}`} className="text-sm">{a.playerName} <strong>x{a.assists}</strong></div>) : <div className="text-sm text-muted">Pa asiste të regjistruara.</div>}
+          </div>
+          <div className="card">
+            <h4 className="text-sm mb-1"><i className="fa-solid fa-square" style={{ marginRight: 6 }} />Kartona</h4>
+            {cards.length ? cards.map((c) => (
+              <div key={`ca-${c.playerId}`} className="text-sm">{c.playerName} {' '}
+                {c.card === 'Yellow' ? '🟨' : c.card === 'SecondYellow' ? '🟨🟥' : '🟥'}
+              </div>
+            )) : <div className="text-sm text-muted">Pa kartona.</div>}
+          </div>
+        </div>
+
+        <div className="field mt-2">
+          <label className="label">Shënime të përgjithshme (opsionale)</label>
+          <textarea className="textarea" rows={3} value={f.summary} onChange={(e) => setF((x) => ({ ...x, summary: e.target.value }))} />
+        </div>
+
+        <div className="flex items-center justify-end gap-2 mt-2">
+          <button type="button" className="btn btn-outline" onClick={onClose} disabled={busy}>Mbyll</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? '...' : <><i className="fa-solid fa-circle-check" /> Konfirmo dhe përfundo ndeshjen</>}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
@@ -445,16 +530,32 @@ function LineupView({ matchId }) {
 
 function ParentRsvpBlock({ match, toast }) {
   const [children, setChildren] = useState(null)
+  const [lineup, setLineup] = useState([])
   const [statuses, setStatuses] = useState({})
-  useEffect(() => { playersApi.myChildren().then(setChildren).catch(() => setChildren([])) }, [])
+  useEffect(() => {
+    playersApi.myChildren().then(setChildren).catch(() => setChildren([]))
+    matchesApi.lineup(match.id).then(setLineup).catch(() => setLineup([]))
+  }, [match.id])
 
   const confirm = async (childId, status) => {
-    toast.info('RSVP për ndeshje — duke dërguar...')
-    setStatuses((s) => ({ ...s, [childId]: status }))
+    try {
+      await matchesApi.confirmAttendance(match.id, { playerId: childId, isAttending: status === 'Attending' })
+      setStatuses((s) => ({ ...s, [childId]: status }))
+      toast.success(status === 'Attending' ? 'Konfirmimi u ruajt: Luan' : 'Konfirmimi u ruajt: Nuk luan')
+    } catch (err) {
+      toast.error(apiError(err))
+    }
   }
 
   if (!children) return <Spinner />
   if (!children.length) return <EmptyState icon="fa-child" title="Pa fëmijë të lidhur" />
+
+  const calledUpIds = new Set(lineup.filter((x) => x.isCalledUp).map((x) => x.playerId))
+  const invitedChildren = children.filter((c) => calledUpIds.has(c.id))
+
+  if (!invitedChildren.length) {
+    return <EmptyState icon="fa-user-check" title="Asnjë futbollist i thirrur për këtë ndeshje" hint="Prindi sheh RSVP vetëm për lojtarët e thirrur nga trajneri." />
+  }
 
   return (
     <div className="card">
@@ -464,7 +565,7 @@ function ParentRsvpBlock({ match, toast }) {
       <p className="text-muted text-sm mb-3">
         <i className="fa-solid fa-circle-info" /> Konfirmimi lejohet vetëm para fillimit të ndeshjes.
       </p>
-      {children.map((c) => (
+      {invitedChildren.map((c) => (
         <div key={c.id} className="flex items-center justify-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
           <div>
             <span style={{ fontWeight: 600 }}>{c.firstName} {c.lastName}</span>

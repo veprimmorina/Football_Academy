@@ -14,6 +14,7 @@ public record TrainingSessionDto(
     string? AgeGroupName,
     string? TrainerUserId,
     bool IsCancelled,
+    bool IsClosed,
     int ConfirmedCount,
     int DeclinedCount,
     string? TrainerNotes);     // shënimet e trajnerit pas stërvitjes

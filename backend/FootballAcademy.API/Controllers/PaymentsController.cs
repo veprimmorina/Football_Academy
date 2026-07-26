@@ -29,8 +29,8 @@ public class PaymentsController : ApiControllerBase
 
     [HttpGet]
     [Authorize(Roles = Roles.Admin)]
-    public async Task<IActionResult> ByStatus([FromQuery] PaymentStatus? status, CancellationToken ct)
-        => Ok(await _service.GetByStatusAsync(status, ct));
+    public async Task<IActionResult> ByStatus([FromQuery] PaymentStatus? status, [FromQuery] int? ageGroupId, [FromQuery] int? month, [FromQuery] int? year, CancellationToken ct)
+        => Ok(await _service.GetByStatusAsync(status, ageGroupId, month, year, ct));
 
     [HttpGet("stats")]
     [Authorize(Roles = Roles.Admin)]

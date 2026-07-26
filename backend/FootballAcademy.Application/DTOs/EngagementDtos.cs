@@ -48,6 +48,15 @@ public record SendNotificationRequest(
     string? RecipientUserId,
     int? AgeGroupId);
 
+public record PushSubscriptionRequest(
+    string Endpoint,
+    string P256dh,
+    string Auth,
+    DateTime? ExpiresAt,
+    string? UserAgent);
+
+public record PushPublicKeyDto(string PublicKey);
+
 // ---- Calendar (feature 9) ----
 
 public record CalendarEventDto(
@@ -95,6 +104,7 @@ public record ChatMessageDto(
     string SenderUserId,
     string SenderName,
     string SenderTitle,    // p.sh. "Trajner — U-13", "Prind", "Administrator"
+    string? SenderPhotoUrl,
     string Body,
     string? AttachmentUrl,
     DateTime SentAt);

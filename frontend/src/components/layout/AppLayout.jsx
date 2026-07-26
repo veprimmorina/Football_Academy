@@ -4,12 +4,13 @@ import { motion } from 'framer-motion'
 import { useAuth } from '../../auth/AuthContext'
 import { notificationsApi } from '../../api/endpoints'
 import { initials } from '../../lib/format'
+import { ensurePushSubscription, isPushSupported } from '../../lib/push'
 import Logo from '../brand/Logo'
 
 const NAV = [
   { to: '/app', icon: 'fa-gauge-high', label: 'Paneli', end: true, roles: ['Admin', 'Trainer'] },
   { to: '/app/parent', icon: 'fa-house-user', label: 'Paneli im', end: true, roles: ['Parent', 'Player'] },
-  { to: '/app/applications', icon: 'fa-file-signature', label: 'Aplikimet', roles: ['Admin', 'Trainer'] },
+  { to: '/app/applications', icon: 'fa-file-signature', label: 'Aplikimet', roles: ['Admin'] },
   { to: '/app/players', icon: 'fa-users', label: 'Lojtarët', roles: ['Admin', 'Trainer'] },
   { to: '/app/age-groups', icon: 'fa-layer-group', label: 'Grupmoshat', roles: ['Admin'] },
   { to: '/app/seasons', icon: 'fa-calendar-check', label: 'Sezoni', roles: ['Admin'] },
@@ -18,7 +19,9 @@ const NAV = [
   { to: '/app/calendar', icon: 'fa-calendar-days', label: 'Kalendari', roles: ['Admin', 'Trainer', 'Parent', 'Player'] },
   { to: '/app/chat', icon: 'fa-comments', label: 'Mesazhet', roles: ['Admin', 'Trainer', 'Parent', 'Player'] },
   { to: '/app/media', icon: 'fa-photo-film', label: 'Galeria', roles: ['Admin', 'Trainer', 'Parent', 'Player'] },
+  { to: '/app/profile', icon: 'fa-user-pen', label: 'Profili im', roles: ['Admin', 'Trainer', 'Parent', 'Player'] },
   { to: '/app/video', icon: 'fa-video', label: 'Video', roles: ['Admin', 'Trainer', 'Parent', 'Player'] },
+  { to: '/app/video-analysis', icon: 'fa-magnifying-glass-chart', label: 'Video Analysis', roles: ['Admin', 'Trainer'] },
   { to: '/app/payments', icon: 'fa-credit-card', label: 'Pagesat', roles: ['Admin'] },
   { to: '/app/users', icon: 'fa-user-gear', label: 'Përdoruesit', roles: ['Admin'] },
 ]
@@ -28,6 +31,7 @@ export default function AppLayout() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [unread, setUnread] = useState(0)
+  const [pushState, setPushState] = useState({ supported: false, prompt: false, busy: false })
 
   const items = NAV.filter((n) => !n.roles || hasRole(...n.roles))
 
@@ -36,8 +40,50 @@ export default function AppLayout() {
     const load = () => notificationsApi.unreadCount().then((r) => active && setUnread(r.count)).catch(() => {})
     load()
     const t = setInterval(load, 30000)
-    return () => { active = false; clearInterval(t) }
+    const onRefresh = () => load()
+    window.addEventListener('notifications:refresh', onRefresh)
+    return () => {
+      active = false
+      clearInterval(t)
+      window.removeEventListener('notifications:refresh', onRefresh)
+    }
   }, [])
+
+  useEffect(() => {
+    if (!user || !isPushSupported()) return
+
+    setPushState((prev) => ({ ...prev, supported: true }))
+
+    const sync = async () => {
+      try {
+        const permission = Notification.permission
+        if (permission === 'granted') {
+          setPushState((prev) => ({ ...prev, prompt: false, busy: true }))
+          await ensurePushSubscription({ promptForPermission: false })
+        } else if (permission === 'default') {
+          setPushState((prev) => ({ ...prev, prompt: true }))
+        }
+      } catch {
+        // Push is optional and should not block the app.
+      } finally {
+        setPushState((prev) => ({ ...prev, busy: false }))
+      }
+    }
+
+    sync()
+  }, [user?.id])
+
+  const enablePush = async () => {
+    setPushState((prev) => ({ ...prev, busy: true }))
+    try {
+      await ensurePushSubscription({ promptForPermission: true })
+      setPushState((prev) => ({ ...prev, prompt: false }))
+    } catch {
+      // ignore
+    } finally {
+      setPushState((prev) => ({ ...prev, busy: false }))
+    }
+  }
 
   const roleLabel = hasRole('Admin') ? 'Administrator' : hasRole('Trainer') ? 'Trajner' : hasRole('Player') ? 'Lojtar' : 'Prind'
 
@@ -73,7 +119,7 @@ export default function AppLayout() {
 
       {/* Main */}
       <div style={{ flex: 1, marginLeft: 'var(--sidebar-w)', display: 'flex', flexDirection: 'column', minWidth: 0 }} className="main-area">
-        <header style={{
+        <header className="app-header" style={{
           height: 66, background: 'var(--surface)', borderBottom: '1px solid var(--border)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px',
           position: 'sticky', top: 0, zIndex: 30,
@@ -91,7 +137,7 @@ export default function AppLayout() {
               {user?.photoUrl
                 ? <img src={user.photoUrl} className="avatar avatar-sm" alt={user.fullName} style={{ border: '2px solid var(--border)' }} />
                 : <div className="avatar avatar-sm">{initials(user?.fullName || '?')}</div>}
-              <div style={{ lineHeight: 1.1 }}>
+              <div className="app-user-meta" style={{ lineHeight: 1.1 }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-h)' }}>{user?.fullName}</div>
                 <div className="text-xs text-muted">{roleLabel}</div>
               </div>
@@ -100,7 +146,19 @@ export default function AppLayout() {
         </header>
 
         <motion.main key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}
+          className="app-main"
           style={{ padding: 28, flex: 1 }}>
+          {pushState.supported && pushState.prompt && (
+            <div className="card mb-3" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderLeft: '4px solid var(--gold)' }}>
+              <div>
+                <div style={{ fontWeight: 700, color: 'var(--text-h)' }}>Aktivo njoftimet në telefon</div>
+                <div className="text-sm text-muted">Merr sinjal kur krijohet njoftim, stërvitje, ndeshje ose mesazh i ri.</div>
+              </div>
+              <button className="btn btn-primary btn-sm" onClick={enablePush} disabled={pushState.busy}>
+                <i className="fa-solid fa-bell" /> {pushState.busy ? 'Duke aktivizuar...' : 'Aktivizo'}
+              </button>
+            </div>
+          )}
           <Outlet />
         </motion.main>
       </div>

@@ -23,6 +23,7 @@ public class Match : BaseEntity
     public int? GoalsFor { get; set; }
     public int? GoalsAgainst { get; set; }
     public string? Summary { get; set; }
+    public bool IsClosed { get; set; }
 
     public string? TrainerUserId { get; set; }
 

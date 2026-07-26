@@ -1,5 +1,6 @@
 using System.Text;
 using FootballAcademy.Application.Common.Interfaces;
+using FootballAcademy.Application.Common.Models;
 using FootballAcademy.Infrastructure.Identity;
 using FootballAcademy.Infrastructure.Persistence;
 using FootballAcademy.Infrastructure.Services;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(config.GetConnectionString("DefaultConnection")));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.Configure<PushNotificationsOptions>(config.GetSection(PushNotificationsOptions.SectionName));
 
         // Identity
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -61,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IPushNotificationSender, WebPushNotificationSender>();
         services.AddScoped<IEmailService, LoggingEmailService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
 

@@ -1,10 +1,21 @@
 import axios from 'axios'
 
-// Axios instance pointed at the .NET API (proxied via Vite in dev).
-const client = axios.create({ baseURL: '/api' })
+const devDefaultHost = 'http://localhost:5123'
+const prodDefaultHost = 'https://footballacademy-aha8gydwdsdhhfab.southcentralus-01.azurewebsites.net'
+const fallbackHost = window.location.hostname === 'localhost' ? devDefaultHost : prodDefaultHost
+
+// Axios instance uses environment-provided API host.
+const client = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || fallbackHost,
+})
 
 // Attach JWT from storage on every request.
 client.interceptors.request.use((config) => {
+  // Keep endpoint files clean (`/auth`, `/players`, ...) by normalizing to `/api/*`.
+  if (config.url?.startsWith('/') && !config.url.startsWith('/api/')) {
+    config.url = `/api${config.url}`
+  }
+
   const token = localStorage.getItem('kfm_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config

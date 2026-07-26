@@ -19,6 +19,7 @@ public class TrainingSession : BaseEntity
 
     public string? TrainerUserId { get; set; }
     public bool IsCancelled { get; set; }
+    public bool IsClosed { get; set; }
 
     /// <summary>Shënime të trajnerit pas stërvitjes (summary, vërejtje, etj.).</summary>
     public string? TrainerNotes { get; set; }

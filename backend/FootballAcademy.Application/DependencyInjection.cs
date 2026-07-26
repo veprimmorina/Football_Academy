@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<MatchService>();
         services.AddScoped<EvaluationService>();
         services.AddScoped<NotificationQueryService>();
+        services.AddScoped<PushSubscriptionService>();
         services.AddScoped<CalendarService>();
         services.AddScoped<ChatService>();
         services.AddScoped<BadgeService>();
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<PaymentService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<VideoSessionService>();
+        services.AddScoped<VideoAnalysisService>();
         return services;
     }
 }

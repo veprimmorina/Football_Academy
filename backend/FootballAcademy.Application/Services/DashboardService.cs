@@ -22,7 +22,7 @@ public class DashboardService
         var upcomingTrainings = await _db.TrainingSessions.CountAsync(t => t.StartTime >= now && !t.IsCancelled, ct);
         var upcomingMatches = await _db.Matches.CountAsync(m => m.KickOff >= now, ct);
 
-        var attendance = await _db.AttendanceRecords.ToListAsync(ct);
+        var attendance = await _db.AttendanceRecords.Where(a => !a.TrainingSession!.IsCancelled).ToListAsync(ct);
         var avgAttendance = attendance.Count > 0
             ? Math.Round(attendance.Count(a => a.Status == AttendanceStatus.Present || a.Status == AttendanceStatus.Late) * 100.0 / attendance.Count, 1)
             : 0;
@@ -44,7 +44,7 @@ public class DashboardService
         foreach (var g in groups)
         {
             var playerIds = await _db.Players.Where(p => p.AgeGroupId == g.Id).Select(p => p.Id).ToListAsync(ct);
-            var att = await _db.AttendanceRecords.Where(a => playerIds.Contains(a.PlayerId)).ToListAsync(ct);
+            var att = await _db.AttendanceRecords.Where(a => playerIds.Contains(a.PlayerId) && !a.TrainingSession!.IsCancelled).ToListAsync(ct);
             var avgAtt = att.Count > 0
                 ? Math.Round(att.Count(a => a.Status == AttendanceStatus.Present || a.Status == AttendanceStatus.Late) * 100.0 / att.Count, 1)
                 : 0;
@@ -114,6 +114,6 @@ public class DashboardService
 
         return grouped.Select(g => new PlayerStatsDto(
             g.PlayerId, names.GetValueOrDefault(g.PlayerId, ""), g.Apps, g.Goals, g.Assists,
-            g.Minutes, 0, 0, 0, 0, 0)).ToList();
+            g.Minutes, 0, 0, 0, 0, 0, 0, 0)).ToList();
     }
 }

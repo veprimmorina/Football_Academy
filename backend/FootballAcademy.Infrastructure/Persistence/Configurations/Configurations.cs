@@ -232,6 +232,20 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
     }
 }
 
+public class PushSubscriptionConfiguration : IEntityTypeConfiguration<PushSubscription>
+{
+    public void Configure(EntityTypeBuilder<PushSubscription> b)
+    {
+        b.Property(p => p.UserId).HasMaxLength(450).IsRequired();
+        b.Property(p => p.Endpoint).HasMaxLength(1024).IsRequired();
+        b.Property(p => p.P256Dh).HasMaxLength(256).IsRequired();
+        b.Property(p => p.Auth).HasMaxLength(128).IsRequired();
+        b.Property(p => p.UserAgent).HasMaxLength(512);
+        b.HasIndex(p => p.Endpoint).IsUnique();
+        b.HasIndex(p => p.UserId);
+    }
+}
+
 public class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
 {
     public void Configure(EntityTypeBuilder<ChatMessage> b)
@@ -253,6 +267,60 @@ public class ConversationParticipantConfiguration : IEntityTypeConfiguration<Con
             .HasForeignKey(p => p.ConversationId)
             .OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(p => new { p.ConversationId, p.UserId }).IsUnique();
+    }
+}
+
+public class VideoConfiguration : IEntityTypeConfiguration<Video>
+{
+    public void Configure(EntityTypeBuilder<Video> b)
+    {
+        b.Property(v => v.Title).HasMaxLength(160).IsRequired();
+        b.Property(v => v.VideoUrl).HasMaxLength(1024).IsRequired();
+        b.Property(v => v.Duration).HasPrecision(10, 3);
+        b.HasIndex(v => new { v.MatchId, v.CreatedAt });
+
+        b.HasOne(v => v.Match)
+            .WithMany()
+            .HasForeignKey(v => v.MatchId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class VideoClipConfiguration : IEntityTypeConfiguration<VideoClip>
+{
+    public void Configure(EntityTypeBuilder<VideoClip> b)
+    {
+        b.Property(c => c.TagType).HasMaxLength(40).IsRequired();
+        b.Property(c => c.TimestampStart).HasPrecision(10, 3);
+        b.Property(c => c.TimestampEnd).HasPrecision(10, 3);
+        b.Property(c => c.Notes).HasMaxLength(2000);
+        b.HasIndex(c => new { c.VideoId, c.TimestampStart });
+        b.HasIndex(c => new { c.PlayerId, c.TagType });
+
+        b.HasOne(c => c.Video)
+            .WithMany(v => v.Clips)
+            .HasForeignKey(c => c.VideoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        b.HasOne(c => c.Player)
+            .WithMany()
+            .HasForeignKey(c => c.PlayerId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class VideoOverlayConfiguration : IEntityTypeConfiguration<VideoOverlay>
+{
+    public void Configure(EntityTypeBuilder<VideoOverlay> b)
+    {
+        b.Property(o => o.FrameTimestamp).HasPrecision(10, 3);
+        b.Property(o => o.JsonCanvasData).IsRequired();
+        b.HasIndex(o => new { o.ClipId, o.FrameTimestamp });
+
+        b.HasOne(o => o.Clip)
+            .WithMany(c => c.Overlays)
+            .HasForeignKey(o => o.ClipId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { matchesApi, ageGroupsApi, seasonsApi, playersApi } from '../../api/endpoints'
 import { apiError } from '../../api/client'
 import { Spinner, PageHeader, EmptyState, Modal, StatusBadge } from '../../components/ui/Common'
 import { useToast } from '../../components/ui/Toast'
 import { useAuth } from '../../auth/AuthContext'
-import { fmtDateTime, matchTypeLabels, matchResultLabels, positionLabels, toIso } from '../../lib/format'
+import { fmtDateTime, matchTypeLabels, matchResultLabels, months, positionLabels, toIso } from '../../lib/format'
 
 const resultTone = { Win: 'green', Draw: 'amber', Loss: 'red', NotPlayed: 'gray' }
 
@@ -23,14 +23,27 @@ export default function Matches() {
   const [seasons, setSeasons] = useState([])
   const [ageGroupId, setAgeGroupId] = useState('')
   const [seasonId, setSeasonId] = useState('')
+  const [status, setStatus] = useState('upcoming')
+  const [month, setMonth] = useState(String(new Date().getMonth() + 1))
+  const [year, setYear] = useState(String(new Date().getFullYear()))
   const [modal, setModal] = useState(false)
 
   const load = () => {
     setList(null)
     const sid = seasonId ? Number(seasonId) : undefined
-    if (isParent)  return matchesApi.mine(sid).then(setList)
-    if (isTrainer) return matchesApi.myGroups(sid).then(setList)
-    return matchesApi.list({ ageGroupId: ageGroupId || undefined, seasonId: sid }).then(setList)
+    if (isParent)  return matchesApi.mine(sid, status).then(setList)
+    if (isTrainer) return matchesApi.myGroups(sid, status).then(setList)
+    return matchesApi.list({ ageGroupId: ageGroupId || undefined, seasonId: sid, status }).then(setList)
+  }
+
+  const cancelMatch = async (m) => {
+    try {
+      await matchesApi.remove(m.id)
+      toast.success('Ndeshja u anulua me sukses.')
+      load()
+    } catch (err) {
+      toast.error(apiError(err))
+    }
   }
 
   useEffect(() => {
@@ -38,7 +51,24 @@ export default function Matches() {
     else if (isTrainer) ageGroupsApi.mine().then(setGroups)
     seasonsApi.all().then(setSeasons).catch(() => {})
   }, [])
-  useEffect(() => { load() }, [ageGroupId, seasonId])
+  useEffect(() => { load() }, [ageGroupId, seasonId, status])
+
+  const yearOptions = useMemo(() => {
+    const currentYear = new Date().getFullYear()
+    const values = new Set([currentYear])
+    ;(list || []).forEach((item) => values.add(new Date(item.kickOff).getFullYear()))
+    return [...values].sort((a, b) => b - a)
+  }, [list])
+
+  const filteredList = useMemo(() => {
+    if (!list) return null
+    return list.filter((item) => {
+      const date = new Date(item.kickOff)
+      const monthMatch = !month || date.getMonth() + 1 === Number(month)
+      const yearMatch = !year || date.getFullYear() === Number(year)
+      return monthMatch && yearMatch
+    })
+  }, [list, month, year])
 
   const subtitle = isParent
     ? 'Ndeshjet e grupmoshës së fëmijës tuaj'
@@ -53,8 +83,17 @@ export default function Matches() {
 
       {/* Filters */}
       <div className="flex items-center gap-2 mb-3" style={{ flexWrap: 'wrap' }}>
+        <div className="flex items-center gap-1">
+          <button className={`btn btn-sm ${status === 'upcoming' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setStatus('upcoming')}>
+            <i className="fa-solid fa-clock" /> Të ardhshme
+          </button>
+          <button className={`btn btn-sm ${status === 'completed' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setStatus('completed')}>
+            <i className="fa-solid fa-flag-checkered" /> Të përfunduara
+          </button>
+        </div>
+
         <select className="select" style={{ minWidth: 160 }} value={seasonId} onChange={(e) => setSeasonId(e.target.value)}>
-          <option value="">Të gjitha sezoni</option>
+          <option value="">Të gjitha sezonet</option>
           {seasons.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}{s.isActive ? ' ★' : ''}
@@ -68,24 +107,58 @@ export default function Matches() {
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         )}
+
+        <select className="select" style={{ minWidth: 170 }} value={month} onChange={(e) => setMonth(e.target.value)}>
+          <option value="">Të gjithë muajt</option>
+          {months.map((monthLabel, index) => <option key={monthLabel} value={index + 1}>{monthLabel}</option>)}
+        </select>
+
+        <select className="select" style={{ minWidth: 130 }} value={year} onChange={(e) => setYear(e.target.value)}>
+          <option value="">Të gjitha vitet</option>
+          {yearOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
       </div>
 
-      {!list ? <Spinner /> : list.length === 0 ? <EmptyState icon="fa-futbol" title="Pa ndeshje" /> : (
+      {!list ? <Spinner /> : filteredList.length === 0 ? <EmptyState icon="fa-futbol" title="Pa ndeshje" /> : (
         <div className="grid grid-2">
-          {list.map((m) => (
-            <div key={m.id} className="card card-hover" style={{ cursor: 'pointer' }} onClick={() => navigate(`/app/matches/${m.id}`)}>
-              <div className="flex items-center justify-between mb-1">
-                <span className="badge badge-blue">{matchTypeLabels[m.type]}</span>
-                <StatusBadge label={matchResultLabels[m.result]} tone={resultTone[m.result]} />
+          {filteredList.map((m) => (
+            <div
+              key={m.id}
+              className="card card-hover"
+              style={{
+                cursor: 'pointer',
+                position: 'relative',
+                overflow: 'hidden',
+                color: '#fff',
+                backgroundImage: "linear-gradient(145deg, rgba(4,24,59,0.78), rgba(8,31,77,0.82)), url('/stadium-bg.svg')",
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }}
+              onClick={() => navigate(`/app/matches/${m.id}`)}
+            >
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.06), rgba(0,0,0,0.32))', pointerEvents: 'none' }} />
+              <div style={{ position: 'relative' }}>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="badge" style={{ background: 'rgba(255,255,255,0.22)', color: '#fff', border: '1px solid rgba(255,255,255,0.32)' }}>{matchTypeLabels[m.type]}</span>
+                  <StatusBadge label={matchResultLabels[m.result]} tone={resultTone[m.result]} />
+                </div>
+                <div className="flex items-center justify-between text-white">
+                  <h3 className="text-white" style={{ fontSize: '1.1rem', color: "white" }}>{m.isHome ? 'FC Malisheva' : m.opponent} <span style={{ color: 'rgba(244, 237, 237, 0.78)' }}>vs</span> {m.isHome ? m.opponent : 'FC Malisheva'}</h3>
+                  {m.result !== 'NotPlayed' && <span className="font-head" style={{ fontSize: '1.4rem', color: '#ffd166' }}>{m.goalsFor}-{m.goalsAgainst}</span>}
+                </div>
+                <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.95)' }}><i className="fa-solid fa-clock" /> {fmtDateTime(m.kickOff)} · {m.ageGroupName}</p>
+                <p className="text-sm" style={{ color: 'rgba(255,255,255,0.92)' }}><i className="fa-solid fa-location-dot" /> {m.location}
+                  {m.seasonName && <span style={{ marginLeft: 8, color: '#ffd166', fontWeight: 600 }}>· {m.seasonName}</span>}
+                </p>
+
+                {staff && status === 'upcoming' && (
+                  <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                    <button className="btn btn-sm" style={{ background: 'rgba(220,38,38,0.22)', color: '#fff', border: '1px solid rgba(255,255,255,0.35)' }} onClick={() => cancelMatch(m)}>
+                      <i className="fa-solid fa-ban" /> Anulo ndeshjen
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="flex items-center justify-between">
-                <h3 style={{ fontSize: '1.1rem' }}>{m.isHome ? 'FC Malisheva' : m.opponent} <span className="text-muted">vs</span> {m.isHome ? m.opponent : 'FC Malisheva'}</h3>
-                {m.result !== 'NotPlayed' && <span className="font-head" style={{ fontSize: '1.4rem', color: 'var(--primary)' }}>{m.goalsFor}-{m.goalsAgainst}</span>}
-              </div>
-              <p className="text-sm text-muted mt-1"><i className="fa-solid fa-clock" /> {fmtDateTime(m.kickOff)} · {m.ageGroupName}</p>
-              <p className="text-sm text-muted"><i className="fa-solid fa-location-dot" /> {m.location}
-                {m.seasonName && <span style={{ marginLeft: 8, color: 'var(--gold)', fontWeight: 600 }}>· {m.seasonName}</span>}
-              </p>
             </div>
           ))}
         </div>

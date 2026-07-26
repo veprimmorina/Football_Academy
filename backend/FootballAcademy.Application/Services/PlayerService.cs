@@ -174,6 +174,7 @@ public class PlayerService
             throw new InvalidOperationException("Lojtari është tashmë në këtë grupmoshë.");
 
         var fromId = player.AgeGroupId;
+        var movedUserId = player.ParentUserId ?? player.UserId;
         var fromName = (await _db.AgeGroups.FindAsync(new object[] { fromId }, ct))?.Name ?? fromId.ToString();
         var toGroup  = await _db.AgeGroups.FindAsync(new object[] { req.ToAgeGroupId }, ct);
         if (toGroup is null)
@@ -196,7 +197,63 @@ public class PlayerService
             RecordedByUserId     = performedByUserId
         });
         await _db.SaveChangesAsync(ct);
+        await SyncTransferredUserToGroupChatsAsync(fromId, req.ToAgeGroupId, movedUserId, ct);
         return true;
+    }
+
+    private async Task SyncTransferredUserToGroupChatsAsync(int fromAgeGroupId, int toAgeGroupId, string? movedUserId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(movedUserId)) return;
+
+        var toGroup = await _db.AgeGroups.FirstOrDefaultAsync(g => g.Id == toAgeGroupId, ct);
+        if (toGroup is null) return;
+
+        var toConversation = await _db.Conversations
+            .Include(c => c.Participants)
+            .FirstOrDefaultAsync(c => c.AgeGroupId == toAgeGroupId && c.Type == ConversationType.Group, ct);
+
+        if (toConversation is null)
+        {
+            toConversation = new Conversation
+            {
+                Title = $"Grupi - {toGroup.Name}",
+                Type = ConversationType.Group,
+                AgeGroupId = toAgeGroupId,
+                CreatedByUserId = toGroup.HeadCoachUserId
+            };
+            _db.Conversations.Add(toConversation);
+        }
+
+        var hasInNew = toConversation.Participants.Any(p => p.UserId == movedUserId);
+        if (!hasInNew)
+        {
+            toConversation.Participants.Add(new ConversationParticipant
+            {
+                UserId = movedUserId,
+                IsAdmin = movedUserId == toGroup.HeadCoachUserId
+            });
+        }
+
+        var fromConversation = await _db.Conversations
+            .Include(c => c.Participants)
+            .FirstOrDefaultAsync(c => c.AgeGroupId == fromAgeGroupId && c.Type == ConversationType.Group, ct);
+
+        if (fromConversation is not null)
+        {
+            var shouldStayInOld = await _db.Players.AnyAsync(
+                p => p.Status == PlayerStatus.Active
+                     && p.AgeGroupId == fromAgeGroupId
+                     && (p.ParentUserId == movedUserId || p.UserId == movedUserId), ct);
+
+            if (!shouldStayInOld)
+            {
+                var oldParticipant = fromConversation.Participants.FirstOrDefault(p => p.UserId == movedUserId);
+                if (oldParticipant is not null)
+                    fromConversation.Participants.Remove(oldParticipant);
+            }
+        }
+
+        await _db.SaveChangesAsync(ct);
     }
 
     public async Task<List<PlayerHistoryDto>> GetHistoryAsync(int id, CancellationToken ct = default) =>
@@ -211,8 +268,22 @@ public class PlayerService
     {
         var player = await _db.Players.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (player is null) return null;
+        var joinDate = player.JoinDate;
 
-        IQueryable<MatchAppearance> appsQuery = _db.MatchAppearances.Where(a => a.PlayerId == id && a.MinutesPlayed >= 0);
+        DateTime? seasonStart = null;
+        DateTime? seasonEnd = null;
+        if (seasonId.HasValue)
+        {
+            var season = await _db.Seasons.FirstOrDefaultAsync(s => s.Id == seasonId.Value, ct);
+            if (season is not null)
+            {
+                // Football season window: 1 Jul (StartYear) -> 30 Jun (EndYear).
+                seasonStart = new DateTime(season.StartYear, 7, 1, 0, 0, 0, DateTimeKind.Utc);
+                seasonEnd = new DateTime(season.EndYear, 6, 30, 23, 59, 59, DateTimeKind.Utc);
+            }
+        }
+
+        IQueryable<MatchAppearance> appsQuery = _db.MatchAppearances.Where(a => a.PlayerId == id && a.MinutesPlayed >= 0 && a.Match!.KickOff >= joinDate);
 
         if (seasonId.HasValue)
         {
@@ -226,11 +297,15 @@ public class PlayerService
         var apps = await appsQuery.ToListAsync(ct);
         var played = apps.Where(a => a.MinutesPlayed > 0 || a.IsStarter).ToList();
 
-        var attendance = await _db.AttendanceRecords.Where(a => a.PlayerId == id).ToListAsync(ct);
+        var attendanceQuery = _db.AttendanceRecords.Where(a => a.PlayerId == id && !a.TrainingSession!.IsCancelled && a.TrainingSession!.StartTime >= joinDate);
+        if (seasonStart.HasValue && seasonEnd.HasValue)
+            attendanceQuery = attendanceQuery.Where(a => a.TrainingSession!.StartTime >= seasonStart.Value && a.TrainingSession!.StartTime <= seasonEnd.Value);
+
+        var attendance = await attendanceQuery.ToListAsync(ct);
         var present = attendance.Count(a => a.Status == AttendanceStatus.Present || a.Status == AttendanceStatus.Late);
         var attendancePct = attendance.Count > 0 ? Math.Round(present * 100.0 / attendance.Count, 1) : 0;
 
-        var evals = await _db.Evaluations.Where(e => e.PlayerId == id).ToListAsync(ct);
+        var evals = await _db.Evaluations.Where(e => e.PlayerId == id && e.EvaluationDate >= joinDate).ToListAsync(ct);
         var avgEval = evals.Count > 0
             ? Math.Round(evals.Average(e => (e.Technique + e.Physical + e.Discipline + e.Mentality) / 4.0), 1)
             : 0;
@@ -246,6 +321,8 @@ public class PlayerService
             YellowCards: apps.Count(a => a.Card == CardType.Yellow || a.Card == CardType.SecondYellow),
             RedCards: apps.Count(a => a.Card == CardType.Red || a.Card == CardType.SecondYellow),
             AverageRating: ratings.Count > 0 ? Math.Round(ratings.Average(), 1) : 0,
+            TotalTrainings: attendance.Count,
+            PresentTrainings: present,
             AttendancePercentage: attendancePct,
             AverageEvaluation: avgEval);
     }

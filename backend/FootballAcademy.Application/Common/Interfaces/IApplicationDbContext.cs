@@ -21,6 +21,7 @@ public interface IApplicationDbContext
     DbSet<MatchAppearance> MatchAppearances { get; }
     DbSet<Evaluation> Evaluations { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<CalendarEvent> CalendarEvents { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<ConversationParticipant> ConversationParticipants { get; }
@@ -31,6 +32,9 @@ public interface IApplicationDbContext
     DbSet<MediaItem> MediaItems { get; }
     DbSet<Payment> Payments { get; }
     DbSet<VideoSession> VideoSessions { get; }
+    DbSet<Video> Videos { get; }
+    DbSet<VideoClip> VideoClips { get; }
+    DbSet<VideoOverlay> VideoOverlays { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -16,6 +16,7 @@ public record MatchDto(
     int? GoalsFor,
     int? GoalsAgainst,
     string? Summary,
+    bool IsClosed,
     int? SeasonId,
     string? SeasonName);
 

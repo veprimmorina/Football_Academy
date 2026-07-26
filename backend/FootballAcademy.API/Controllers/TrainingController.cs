@@ -15,20 +15,20 @@ public class TrainingController : ApiControllerBase
 
     [HttpGet("upcoming")]
     [Authorize(Roles = $"{Roles.Admin},{Roles.Trainer}")]
-    public async Task<IActionResult> Upcoming([FromQuery] int? ageGroupId, CancellationToken ct)
-        => Ok(await _service.GetUpcomingAsync(ageGroupId, ct));
+    public async Task<IActionResult> Upcoming([FromQuery] int? ageGroupId, [FromQuery] string status = "upcoming", CancellationToken ct = default)
+        => Ok(await _service.GetUpcomingAsync(ageGroupId, status, ct));
 
     /// <summary>Stërvitjet e ardhshme për grupmoshën e fëmijës (Parent/Player).</summary>
     [HttpGet("mine")]
     [Authorize(Roles = $"{Roles.Parent},{Roles.Player}")]
-    public async Task<IActionResult> Mine(CancellationToken ct)
-        => Ok(await _service.GetForParentAsync(CurrentUserId, ct));
+    public async Task<IActionResult> Mine([FromQuery] string status = "upcoming", CancellationToken ct = default)
+        => Ok(await _service.GetForParentAsync(CurrentUserId, status, ct));
 
     /// <summary>Stërvitjet e ardhshme të grupmoshave të trajnerit.</summary>
     [HttpGet("my-groups")]
     [Authorize(Roles = Roles.Trainer)]
-    public async Task<IActionResult> MyGroups(CancellationToken ct)
-        => Ok(await _service.GetForTrainerAsync(CurrentUserId, ct));
+    public async Task<IActionResult> MyGroups([FromQuery] string status = "upcoming", CancellationToken ct = default)
+        => Ok(await _service.GetForTrainerAsync(CurrentUserId, status, ct));
 
     [HttpGet]
     public async Task<IActionResult> Range([FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] int? ageGroupId, CancellationToken ct)
@@ -68,8 +68,12 @@ public class TrainingController : ApiControllerBase
     {
         var session = await _service.GetByIdAsync(id, ct);
         if (session is null) return NotFound();
+        if (session.IsCancelled)
+            return BadRequest(new { error = "Kjo stërvitje është e anuluar — RSVP nuk lejohet." });
         if (session.StartTime <= DateTime.UtcNow)
             return BadRequest(new { error = "Stërvitja ka filluar ose ka mbaruar — RSVP nuk lejohet më." });
+        if (session.IsClosed)
+            return BadRequest(new { error = "Trajneri e ka mbyllur këtë stërvitje — RSVP nuk lejohet më." });
         return await _service.ConfirmAsync(id, request, ct) ? NoContent() : NotFound();
     }
 

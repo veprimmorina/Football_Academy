@@ -5,6 +5,7 @@ export const authApi = {
   login: (data) => client.post('/auth/login', data).then((r) => r.data),
   register: (data) => client.post('/auth/register', data).then((r) => r.data),
   me: () => client.get('/auth/me').then((r) => r.data),
+  changePassword: (data) => client.post('/auth/change-password', data).then((r) => r.data),
   createUser: (data) => client.post('/auth/users', data).then((r) => r.data),
   uploadUserPhoto: (userId, file) => {
     const fd = new FormData(); fd.append('file', file)
@@ -46,9 +47,9 @@ export const applicationsApi = {
 }
 
 export const trainingsApi = {
-  upcoming: (ageGroupId) => client.get('/trainings/upcoming', { params: { ageGroupId } }).then((r) => r.data),
-  mine: () => client.get('/trainings/mine').then((r) => r.data),               // parent/player
-  myGroups: () => client.get('/trainings/my-groups').then((r) => r.data),      // trainer
+  upcoming: (ageGroupId, status = 'upcoming') => client.get('/trainings/upcoming', { params: { ageGroupId, status } }).then((r) => r.data),
+  mine: (status = 'upcoming') => client.get('/trainings/mine', { params: { status } }).then((r) => r.data),               // parent/player
+  myGroups: (status = 'upcoming') => client.get('/trainings/my-groups', { params: { status } }).then((r) => r.data),      // trainer
   range: (from, to, ageGroupId) => client.get('/trainings', { params: { from, to, ageGroupId } }).then((r) => r.data),
   get: (id) => client.get(`/trainings/${id}`).then((r) => r.data),
   create: (data) => client.post('/trainings', data).then((r) => r.data),
@@ -76,14 +77,15 @@ export const seasonsApi = {
 
 export const matchesApi = {
   list: (params) => client.get('/matches', { params }).then((r) => r.data),
-  mine: (seasonId) => client.get('/matches/mine', { params: seasonId ? { seasonId } : undefined }).then((r) => r.data),
-  myGroups: (seasonId) => client.get('/matches/my-groups', { params: seasonId ? { seasonId } : undefined }).then((r) => r.data),
+  mine: (seasonId, status = 'upcoming') => client.get('/matches/mine', { params: { seasonId, status } }).then((r) => r.data),
+  myGroups: (seasonId, status = 'upcoming') => client.get('/matches/my-groups', { params: { seasonId, status } }).then((r) => r.data),
   get: (id) => client.get(`/matches/${id}`).then((r) => r.data),
   create: (data) => client.post('/matches', data).then((r) => r.data),
   updateResult: (id, data) => client.put(`/matches/${id}/result`, data),
   remove: (id) => client.delete(`/matches/${id}`),
   saveLineup: (id, data) => client.post(`/matches/${id}/lineup`, data),
   lineup: (id) => client.get(`/matches/${id}/lineup`).then((r) => r.data),
+  confirmAttendance: (id, data) => client.post(`/matches/${id}/confirm-attendance`, data).then((r) => r.data),
 }
 
 export const evaluationsApi = {
@@ -99,6 +101,12 @@ export const notificationsApi = {
   markRead: (id) => client.post(`/notifications/${id}/read`),
   markAllRead: () => client.post('/notifications/read-all'),
   send: (data) => client.post('/notifications/send', data),
+}
+
+export const pushApi = {
+  publicKey: () => client.get('/PushNotifications/public-key').then((r) => r.data),
+  subscribe: (data) => client.post('/PushNotifications/subscribe', data).then((r) => r.data),
+  unsubscribe: (data) => client.post('/PushNotifications/unsubscribe', data).then((r) => r.data),
 }
 
 export const calendarApi = {
@@ -142,7 +150,7 @@ export const mediaApi = {
 
 export const paymentsApi = {
   forPlayer:        (playerId)       => client.get(`/payments/player/${playerId}`).then((r) => r.data),
-  byStatus:         (status)         => client.get('/payments', { params: { status } }).then((r) => r.data),
+  byStatus:         ({ status, ageGroupId, month, year } = {}) => client.get('/payments', { params: { status, ageGroupId, month, year } }).then((r) => r.data),
   adminStats:       ()               => client.get('/payments/stats').then((r) => r.data),
   yearSummary:      (playerId, year) => client.get(`/payments/player/${playerId}/year/${year}`).then((r) => r.data),
   create:           (data)           => client.post('/payments', data).then((r) => r.data),
@@ -172,4 +180,17 @@ export const videoApi = {
   create:   (data) => client.post('/videosessions', data).then((r) => r.data),
   setStatus:(id, status) => client.put(`/videosessions/${id}/status`, JSON.stringify(status), { headers: { 'Content-Type': 'application/json' } }),
   remove:   (id)   => client.delete(`/videosessions/${id}`),
+}
+
+export const videoAnalysisApi = {
+  uploadVideo: (form) => {
+    const fd = new FormData()
+    Object.entries(form).forEach(([k, v]) => v != null && fd.append(k, v))
+    return client.post('/video-analysis/videos/upload', fd).then((r) => r.data)
+  },
+  listVideos: () => client.get('/video-analysis/videos').then((r) => r.data),
+  timeline: (videoId) => client.get(`/video-analysis/videos/${videoId}/timeline`).then((r) => r.data),
+  createClip: (data) => client.post('/video-analysis/clips', data).then((r) => r.data),
+  searchClips: (params) => client.get('/video-analysis/clips/search', { params }).then((r) => r.data),
+  createOverlay: (data) => client.post('/video-analysis/overlays', data).then((r) => r.data),
 }

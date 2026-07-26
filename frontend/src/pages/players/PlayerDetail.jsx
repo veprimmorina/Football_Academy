@@ -198,6 +198,16 @@ function Overview({ player, stats, seasons, statsSeasonId, onSeasonChange }) {
         <div className="text-center" style={{ padding: '20px 0' }}>
           <div style={{ fontSize: '3.4rem', fontWeight: 800, color: 'var(--primary)', fontFamily: 'var(--font-head)' }}>{stats?.attendancePercentage}%</div>
           <p className="text-muted">e stërvitjeve të ndjekura</p>
+          <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
+            <div className="card" style={{ background: 'var(--surface-2)', padding: 10 }}>
+              <div className="text-xs text-muted">Total stërvitje</div>
+              <div style={{ fontWeight: 800, fontSize: '1.2rem' }}>{stats?.totalTrainings ?? 0}</div>
+            </div>
+            <div className="card" style={{ background: 'var(--surface-2)', padding: 10 }}>
+              <div className="text-xs text-muted">Prezent</div>
+              <div style={{ fontWeight: 800, fontSize: '1.2rem', color: 'var(--success)' }}>{stats?.presentTrainings ?? 0}</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

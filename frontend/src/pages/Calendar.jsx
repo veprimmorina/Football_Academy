@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { calendarApi, ageGroupsApi } from '../api/endpoints'
 import { apiError } from '../api/client'
 import { Spinner, PageHeader, EmptyState, Modal } from '../components/ui/Common'
@@ -21,6 +21,7 @@ export default function Calendar() {
   const [events, setEvents] = useState(null)
   const [modal, setModal] = useState(false)
   const [groups, setGroups] = useState([])
+  const [openWeeks, setOpenWeeks] = useState({})
 
   const load = () => {
     const from = new Date(cursor.y, cursor.m, 1).toISOString()
@@ -33,8 +34,35 @@ export default function Calendar() {
 
   const move = (d) => setCursor((c) => { const nm = c.m + d; return { y: c.y + Math.floor(nm / 12), m: ((nm % 12) + 12) % 12 } })
 
-  const grouped = {}
-  ;(events || []).forEach((e) => { const k = new Date(e.startTime).toDateString(); (grouped[k] ||= []).push(e) })
+  const groupedWeeks = useMemo(() => {
+    const list = events || []
+    const first = new Date(cursor.y, cursor.m, 1)
+    const monthEnd = new Date(cursor.y, cursor.m + 1, 0)
+    const firstWeekStart = new Date(first)
+    firstWeekStart.setDate(first.getDate() - ((first.getDay() + 6) % 7))
+
+    const weeks = []
+    const cursorWeek = new Date(firstWeekStart)
+    while (cursorWeek <= monthEnd) {
+      const start = new Date(cursorWeek)
+      const end = new Date(cursorWeek)
+      end.setDate(start.getDate() + 6)
+
+      const weekEvents = list
+        .filter((e) => {
+          const d = new Date(e.startTime)
+          return d >= start && d <= end
+        })
+        .sort((a, b) => new Date(b.startTime) - new Date(a.startTime))
+
+      weeks.push({ key: start.toISOString(), start, end, events: weekEvents })
+      cursorWeek.setDate(cursorWeek.getDate() + 7)
+    }
+
+    return weeks.reverse()
+  }, [events, cursor.y, cursor.m])
+
+  const toggleWeek = (key) => setOpenWeeks((prev) => ({ ...prev, [key]: !prev[key] }))
 
   return (
     <div>
@@ -49,19 +77,42 @@ export default function Calendar() {
 
       {!events ? <Spinner /> : events.length === 0 ? <EmptyState icon="fa-calendar-xmark" title="Pa evente këtë muaj" /> : (
         <div className="flex-col gap-2">
-          {Object.entries(grouped).map(([day, evs]) => (
-            <div key={day} className="card">
-              <h3 className="text-sm mb-2" style={{ color: 'var(--primary)' }}>{new Date(day).toLocaleDateString('sq-AL', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-              {evs.map((e, i) => {
-                const t = typeMeta[e.type] || typeMeta.Special
-                return (
-                  <div key={i} className="flex items-center gap-2" style={{ padding: '8px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
-                    <div className="stat-icon" style={{ background: t.color, width: 40, height: 40, fontSize: '0.95rem' }}><i className={`fa-solid ${t.icon}`} /></div>
-                    <div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{e.title}</div>{e.location && <div className="text-xs text-muted">{e.location}</div>}</div>
-                    <span className="text-sm text-muted">{fmtTime(e.startTime)}</span>
-                  </div>
-                )
-              })}
+          {groupedWeeks.map((week) => (
+            <div key={week.key} className="card">
+              <button
+                type="button"
+                onClick={() => toggleWeek(week.key)}
+                className="full"
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+              >
+                <div>
+                  <h3 className="text-sm" style={{ color: 'var(--primary)', textAlign: 'left' }}>
+                    Java: {week.start.toLocaleDateString('sq-AL', { day: 'numeric', month: 'long' })} - {week.end.toLocaleDateString('sq-AL', { day: 'numeric', month: 'long' })}
+                  </h3>
+                  <p className="text-xs text-muted" style={{ marginTop: 2, textAlign: 'left' }}>{week.events.length} aktivitete</p>
+                </div>
+                <span className="btn btn-outline btn-sm">
+                  <i className={`fa-solid ${openWeeks[week.key] ? 'fa-chevron-up' : 'fa-chevron-down'}`} />
+                  {openWeeks[week.key] ? 'Mbyll' : 'Hape aktivitetet'}
+                </span>
+              </button>
+
+              {openWeeks[week.key] && (
+                <div style={{ marginTop: 12 }}>
+                  {week.events.length === 0 ? (
+                    <div className="text-sm text-muted">Pa aktivitete në këtë javë.</div>
+                  ) : week.events.map((e, i) => {
+                    const t = typeMeta[e.type] || typeMeta.Special
+                    return (
+                      <div key={`${week.key}-${i}`} className="flex items-center gap-2" style={{ padding: '8px 0', borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                        <div className="stat-icon" style={{ background: t.color, width: 40, height: 40, fontSize: '0.95rem' }}><i className={`fa-solid ${t.icon}`} /></div>
+                        <div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{e.title}</div>{e.location && <div className="text-xs text-muted">{e.location}</div>}</div>
+                        <span className="text-sm text-muted">{fmtTime(e.startTime)}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           ))}
         </div>

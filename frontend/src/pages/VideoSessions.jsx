@@ -123,6 +123,7 @@ export default function VideoSessions() {
             <iframe
               src={`${active.joinUrl}#userInfo.displayName="${encodeURIComponent('')}"`}
               allow="camera; microphone; fullscreen; display-capture; autoplay"
+              className="video-session-embed"
               style={{ width: '100%', height: 560, border: 'none', display: 'block' }}
               title="Video Konferencë"
             />

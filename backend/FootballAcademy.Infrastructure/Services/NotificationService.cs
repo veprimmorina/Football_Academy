@@ -12,13 +12,33 @@ namespace FootballAcademy.Infrastructure.Services;
 public class NotificationService : INotificationService
 {
     private readonly IApplicationDbContext _db;
+    private readonly IPushNotificationSender _pushSender;
 
-    public NotificationService(IApplicationDbContext db) => _db = db;
+    public NotificationService(IApplicationDbContext db, IPushNotificationSender pushSender)
+    {
+        _db = db;
+        _pushSender = pushSender;
+    }
+
+    private async Task AddAndPushAsync(Notification notification, CancellationToken ct)
+    {
+        _db.Notifications.Add(notification);
+        await _db.SaveChangesAsync(ct);
+
+        try
+        {
+            await _pushSender.SendAsync(notification.RecipientUserId, notification.Title, notification.Message, notification.Link, ct);
+        }
+        catch
+        {
+            // Push is best-effort; in-app notifications must still be preserved.
+        }
+    }
 
     public async Task NotifyUserAsync(string userId, NotificationType type, string title, string message,
         string? link = null, string? sentBy = null, CancellationToken ct = default)
     {
-        _db.Notifications.Add(new Notification
+        await AddAndPushAsync(new Notification
         {
             RecipientUserId = userId,
             Type = type,
@@ -26,8 +46,7 @@ public class NotificationService : INotificationService
             Message = message,
             Link = link,
             SentByUserId = sentBy
-        });
-        await _db.SaveChangesAsync(ct);
+        }, ct);
     }
 
     public async Task NotifyAgeGroupAsync(int ageGroupId, NotificationType type, string title, string message,
@@ -42,7 +61,7 @@ public class NotificationService : INotificationService
 
         foreach (var id in recipientIds)
         {
-            _db.Notifications.Add(new Notification
+            await AddAndPushAsync(new Notification
             {
                 RecipientUserId = id!,
                 Type = type,
@@ -50,8 +69,7 @@ public class NotificationService : INotificationService
                 Message = message,
                 Link = link,
                 SentByUserId = sentBy
-            });
+            }, ct);
         }
-        await _db.SaveChangesAsync(ct);
     }
 }

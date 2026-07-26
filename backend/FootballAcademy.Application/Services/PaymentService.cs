@@ -29,10 +29,13 @@ public class PaymentService
                 p.Status, p.DueDate, p.PaidAt, p.Method, p.Notes))
             .ToListAsync(ct);
 
-    public async Task<List<PaymentDto>> GetByStatusAsync(PaymentStatus? status, CancellationToken ct = default)
+    public async Task<List<PaymentDto>> GetByStatusAsync(PaymentStatus? status, int? ageGroupId = null, int? month = null, int? year = null, CancellationToken ct = default)
     {
         var query = _db.Payments.AsQueryable();
         if (status is not null) query = query.Where(p => p.Status == status);
+        if (ageGroupId is not null) query = query.Where(p => p.Player!.AgeGroupId == ageGroupId);
+        if (month is not null) query = query.Where(p => p.PeriodMonth == month);
+        if (year is not null) query = query.Where(p => p.PeriodYear == year);
         return await query.OrderBy(p => p.DueDate)
             .Select(p => new PaymentDto(p.Id, p.PlayerId,
                 p.Player!.FirstName + " " + p.Player.LastName,
@@ -83,7 +86,6 @@ public class PaymentService
 
         // Determine which months are "active" for this player in the requested year
         int startMonth = year > joinYear ? 1 : (year == joinYear ? joinMonth : 13);
-        int endMonth   = 12;
 
         var rows = await _db.Payments
             .Where(p => p.PlayerId == playerId && p.PeriodYear == year)

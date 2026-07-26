@@ -74,6 +74,8 @@ public record PlayerStatsDto(
     int YellowCards,
     int RedCards,
     double AverageRating,
+    int TotalTrainings,
+    int PresentTrainings,
     double AttendancePercentage,
     double AverageEvaluation);
 

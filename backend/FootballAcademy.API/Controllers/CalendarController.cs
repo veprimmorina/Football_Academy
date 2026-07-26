@@ -15,7 +15,10 @@ public class CalendarController : ApiControllerBase
     /// <summary>Unified feed of events, trainings and matches (feature 9).</summary>
     [HttpGet]
     public async Task<IActionResult> Feed([FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] int? ageGroupId, CancellationToken ct)
-        => Ok(await _service.GetFeedAsync(from, to, ageGroupId, ct));
+    {
+        var userId = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Trainer) ? null : CurrentUserId;
+        return Ok(await _service.GetFeedAsync(from, to, ageGroupId, userId, ct));
+    }
 
     [HttpPost]
     [Authorize(Roles = $"{Roles.Admin},{Roles.Trainer}")]

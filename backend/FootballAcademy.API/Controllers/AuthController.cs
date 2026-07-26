@@ -46,6 +46,17 @@ public class AuthController : ApiControllerBase
         return user is null ? NotFound() : Ok(user);
     }
 
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        if (request.NewPassword != request.ConfirmNewPassword)
+            return BadRequest(new { error = "Fjalëkalimi i ri nuk përputhet me konfirmimin." });
+
+        var result = await _identity.ChangePasswordAsync(CurrentUserId, request.CurrentPassword, request.NewPassword);
+        return result.Succeeded ? Ok(new { message = "Fjalëkalimi u ndryshua me sukses." }) : BadRequest(new { error = result.Error });
+    }
+
     /// <summary>Admin ngarkon foto profili për çdo përdorues.</summary>
     [HttpPost("users/{userId}/photo")]
     [Authorize(Roles = Roles.Admin)]
@@ -66,3 +77,4 @@ public class AuthController : ApiControllerBase
 }
 
 public record CreateUserRequest(string Email, string Password, string FullName, string? Phone, string Role);
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword, string ConfirmNewPassword);

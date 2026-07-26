@@ -22,6 +22,28 @@ public class ChatService
 
     public async Task<List<ConversationDto>> GetForUserAsync(string userId, CancellationToken ct = default)
     {
+        var roleList = (await _identity.GetUserAsync(userId))?.Roles ?? Array.Empty<string>();
+        var relevantAgeGroupIds = new List<int>();
+
+        if (roleList.Contains("Trainer"))
+        {
+            relevantAgeGroupIds = await _db.AgeGroups
+                .Where(g => g.HeadCoachUserId == userId)
+                .Select(g => g.Id)
+                .ToListAsync(ct);
+        }
+        else if (roleList.Contains("Parent") || roleList.Contains("Player"))
+        {
+            relevantAgeGroupIds = await _db.Players
+                .Where(p => (p.ParentUserId == userId || p.UserId == userId) && p.Status == PlayerStatus.Active)
+                .Select(p => p.AgeGroupId)
+                .Distinct()
+                .ToListAsync(ct);
+        }
+
+        foreach (var ageGroupId in relevantAgeGroupIds)
+            await EnsureAgeGroupConversationAsync(ageGroupId, ct);
+
         var convoIds = await _db.ConversationParticipants
             .Where(p => p.UserId == userId).Select(p => p.ConversationId).ToListAsync(ct);
 
@@ -58,6 +80,55 @@ public class ChatService
         }
 
         return result.OrderByDescending(c => c.LastMessageAt).ToList();
+    }
+
+    private async Task EnsureAgeGroupConversationAsync(int ageGroupId, CancellationToken ct)
+    {
+        var ageGroup = await _db.AgeGroups.FirstOrDefaultAsync(g => g.Id == ageGroupId, ct);
+        if (ageGroup is null) return;
+
+        var conversation = await _db.Conversations
+            .Include(c => c.Participants)
+            .FirstOrDefaultAsync(c => c.AgeGroupId == ageGroupId && c.Type == ConversationType.Group, ct);
+
+        if (conversation is null)
+        {
+            conversation = new Conversation
+            {
+                Title = $"Grupi - {ageGroup.Name}",
+                Type = ConversationType.Group,
+                AgeGroupId = ageGroupId,
+                CreatedByUserId = ageGroup.HeadCoachUserId
+            };
+            _db.Conversations.Add(conversation);
+        }
+        else
+        {
+            conversation.Title = $"Grupi - {ageGroup.Name}";
+        }
+
+        var participantIds = await _db.Players
+            .Where(p => p.AgeGroupId == ageGroupId && p.Status == PlayerStatus.Active)
+            .Select(p => p.ParentUserId ?? p.UserId)
+            .Where(id => id != null)
+            .Select(id => id!)
+            .Distinct()
+            .ToListAsync(ct);
+
+        if (!string.IsNullOrWhiteSpace(ageGroup.HeadCoachUserId))
+            participantIds.Add(ageGroup.HeadCoachUserId);
+
+        var existing = conversation.Participants.Select(p => p.UserId).ToHashSet();
+        foreach (var userId in participantIds.Distinct().Where(id => !existing.Contains(id)))
+        {
+            conversation.Participants.Add(new ConversationParticipant
+            {
+                UserId = userId,
+                IsAdmin = userId == ageGroup.HeadCoachUserId
+            });
+        }
+
+        await _db.SaveChangesAsync(ct);
     }
 
     public async Task<ConversationDto> StartAsync(StartConversationRequest req, string creatorUserId, CancellationToken ct = default)
@@ -98,14 +169,14 @@ public class ChatService
 
         // Batch-lookup: emri + titulli për çdo dërgues unik.
         var senderIds = messages.Select(m => m.SenderUserId).Distinct().ToList();
-        var senderInfo = new Dictionary<string, (string Name, string Title)>();
+        var senderInfo = new Dictionary<string, (string Name, string Title, string? PhotoUrl)>();
 
         foreach (var id in senderIds)
         {
             var u = await _identity.GetUserAsync(id);
             var name  = u?.FullName ?? "Përdorues";
             var title = await BuildTitleAsync(id, u?.Roles ?? Array.Empty<string>(), ct);
-            senderInfo[id] = (name, title);
+            senderInfo[id] = (name, title, u?.PhotoUrl);
         }
 
         return messages.Select(m =>
@@ -114,6 +185,7 @@ public class ChatService
             return new ChatMessageDto(m.Id, m.ConversationId, m.SenderUserId,
                 info.Item1 ?? "Përdorues",
                 info.Item2 ?? "",
+                info.PhotoUrl,
                 m.Body, m.AttachmentUrl, m.SentAt);
         }).ToList();
     }
@@ -139,7 +211,16 @@ public class ChatService
             return group is not null ? $"Trajner — {group}" : "Trajner";
         }
 
-        if (roleList.Contains("Parent")) return "Prind";
+        if (roleList.Contains("Parent"))
+        {
+            var childName = await _db.Players
+                .Where(p => p.ParentUserId == userId && p.Status == PlayerStatus.Active)
+                .OrderBy(p => p.JoinDate)
+                .Select(p => p.FirstName + " " + p.LastName)
+                .FirstOrDefaultAsync(ct);
+
+            return childName is not null ? $"Prindi i {childName}" : "Prind";
+        }
         if (roleList.Contains("Player")) return "Lojtar";
 
         return "";
@@ -255,6 +336,6 @@ public class ChatService
                 ct:       ct);
         }
 
-        return new ChatMessageDto(msg.Id, msg.ConversationId, msg.SenderUserId, senderName, senderTitle, msg.Body, msg.AttachmentUrl, msg.SentAt);
+        return new ChatMessageDto(msg.Id, msg.ConversationId, msg.SenderUserId, senderName, senderTitle, sender?.PhotoUrl, msg.Body, msg.AttachmentUrl, msg.SentAt);
     }
 }

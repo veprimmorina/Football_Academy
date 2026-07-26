@@ -18,11 +18,24 @@ public class TrainingService
         _notifications = notifications;
     }
 
-    public async Task<List<TrainingSessionDto>> GetUpcomingAsync(int? ageGroupId, CancellationToken ct = default)
+    private static IQueryable<TrainingSession> ApplyStatusFilter(IQueryable<TrainingSession> query, string status)
     {
-        var query = _db.TrainingSessions.Include(t => t.AgeGroup)
-            .Where(t => t.StartTime >= DateTime.UtcNow.Date && !t.IsCancelled);
+        var normalized = (status ?? "upcoming").Trim().ToLowerInvariant();
+
+        return normalized switch
+        {
+            "cancelled" => query.Where(t => t.IsCancelled),
+            "completed" => query.Where(t => !t.IsCancelled && t.IsClosed),
+            "all" => query,
+            _ => query.Where(t => !t.IsCancelled && !t.IsClosed)
+        };
+    }
+
+    public async Task<List<TrainingSessionDto>> GetUpcomingAsync(int? ageGroupId, string status = "upcoming", CancellationToken ct = default)
+    {
+        var query = _db.TrainingSessions.Include(t => t.AgeGroup).AsQueryable();
         if (ageGroupId is not null) query = query.Where(t => t.AgeGroupId == ageGroupId);
+        query = ApplyStatusFilter(query, status);
 
         var sessions = await query.OrderBy(t => t.StartTime).ToListAsync(ct);
         return sessions.Select(MapWithCounts).ToList();
@@ -32,27 +45,32 @@ public class TrainingService
     /// Stërvitjet e ardhshme vetëm për grupmoshat ku ka fëmijë prindi/lojtari.
     /// Prindi + lojtari shohin vetëm grupin e vet.
     /// </summary>
-    public async Task<List<TrainingSessionDto>> GetForParentAsync(string parentUserId, CancellationToken ct = default)
+    public async Task<List<TrainingSessionDto>> GetForParentAsync(string parentUserId, string status = "upcoming", CancellationToken ct = default)
     {
-        var ageGroupIds = await _db.Players
+        var starts = await _db.Players
             .Where(p => (p.ParentUserId == parentUserId || p.UserId == parentUserId)
                         && p.Status == PlayerStatus.Active)
-            .Select(p => p.AgeGroupId)
-            .Distinct()
+            .Select(p => new { p.AgeGroupId, p.JoinDate })
             .ToListAsync(ct);
+
+        var ageGroupIds = starts.Select(x => x.AgeGroupId).Distinct().ToList();
 
         var sessions = await _db.TrainingSessions
             .Include(t => t.AgeGroup)
             .Include(t => t.Confirmations)
-            .Where(t => ageGroupIds.Contains(t.AgeGroupId) && t.StartTime >= DateTime.UtcNow.Date && !t.IsCancelled)
+            .Where(t => ageGroupIds.Contains(t.AgeGroupId))
+            .Pipe(q => ApplyStatusFilter(q, status))
             .OrderBy(t => t.StartTime)
             .ToListAsync(ct);
 
-        return sessions.Select(MapWithCounts).ToList();
+        return sessions
+            .Where(t => starts.Where(s => s.AgeGroupId == t.AgeGroupId).Select(s => s.JoinDate).DefaultIfEmpty(DateTime.MaxValue).Min() <= t.StartTime)
+            .Select(MapWithCounts)
+            .ToList();
     }
 
     /// <summary>Stërvitjet e grupmoshave që trajneri ka caktuar.</summary>
-    public async Task<List<TrainingSessionDto>> GetForTrainerAsync(string trainerUserId, CancellationToken ct = default)
+    public async Task<List<TrainingSessionDto>> GetForTrainerAsync(string trainerUserId, string status = "upcoming", CancellationToken ct = default)
     {
         var ageGroupIds = await _db.AgeGroups
             .Where(g => g.HeadCoachUserId == trainerUserId)
@@ -62,7 +80,8 @@ public class TrainingService
         var sessions = await _db.TrainingSessions
             .Include(t => t.AgeGroup)
             .Include(t => t.Confirmations)
-            .Where(t => ageGroupIds.Contains(t.AgeGroupId) && t.StartTime >= DateTime.UtcNow.Date && !t.IsCancelled)
+            .Where(t => ageGroupIds.Contains(t.AgeGroupId))
+            .Pipe(q => ApplyStatusFilter(q, status))
             .OrderBy(t => t.StartTime)
             .ToListAsync(ct);
 
@@ -146,6 +165,9 @@ public class TrainingService
     {
         var session = await _db.TrainingSessions.FindAsync(new object[] { sessionId }, ct);
         if (session is null) return false;
+        if (session.IsCancelled) return false;
+        if (session.StartTime <= DateTime.UtcNow) return false;
+        if (session.IsClosed) return false;
 
         var conf = await _db.TrainingConfirmations
             .FirstOrDefaultAsync(c => c.TrainingSessionId == sessionId && c.PlayerId == req.PlayerId, ct);
@@ -182,9 +204,11 @@ public class TrainingService
             .Include(t => t.Confirmations)
             .FirstOrDefaultAsync(t => t.Id == sessionId, ct);
         if (session is null) return null;
+        if (session.IsCancelled) return null;
 
         // 1. Ruaj shënimet e trajnerit.
         session.TrainerNotes = req.TrainerNotes;
+        session.IsClosed = true;
 
         // 2. Ruaj / përditëso attendance (upsert).
         var existing = await _db.AttendanceRecords
@@ -193,6 +217,10 @@ public class TrainingService
 
         foreach (var entry in req.Attendance)
         {
+            var player = await _db.Players.FirstOrDefaultAsync(p => p.Id == entry.PlayerId, ct);
+            if (player is null || player.JoinDate > session.StartTime)
+                continue;
+
             var record = existing.FirstOrDefault(a => a.PlayerId == entry.PlayerId);
             if (record is null)
             {

@@ -22,6 +22,8 @@ import Users from './pages/admin/Users'
 import Notifications from './pages/Notifications'
 import ParentDashboard from './pages/parent/ParentDashboard'
 import VideoSessions from './pages/VideoSessions'
+import VideoAnalysis from './pages/VideoAnalysis'
+import Profile from './pages/Profile'
 
 export default function App() {
   return (
@@ -35,7 +37,7 @@ export default function App() {
       <Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route index element={<RoleHome />} />
         <Route path="parent" element={<ProtectedRoute roles={['Parent', 'Player']}><ParentDashboard /></ProtectedRoute>} />
-        <Route path="applications" element={<ProtectedRoute roles={['Admin', 'Trainer']}><Applications /></ProtectedRoute>} />
+        <Route path="applications" element={<ProtectedRoute roles={['Admin']}><Applications /></ProtectedRoute>} />
         <Route path="players" element={<ProtectedRoute roles={['Admin', 'Trainer']}><Players /></ProtectedRoute>} />
         <Route path="players/:id" element={<PlayerDetail />} />
         <Route path="age-groups" element={<ProtectedRoute roles={['Admin']}><AgeGroups /></ProtectedRoute>} />
@@ -50,7 +52,9 @@ export default function App() {
         <Route path="payments" element={<ProtectedRoute roles={['Admin']}><Payments /></ProtectedRoute>} />
         <Route path="users" element={<ProtectedRoute roles={['Admin']}><Users /></ProtectedRoute>} />
         <Route path="notifications" element={<Notifications />} />
+        <Route path="profile" element={<Profile />} />
         <Route path="video" element={<VideoSessions />} />
+        <Route path="video-analysis" element={<ProtectedRoute roles={['Admin', 'Trainer']}><VideoAnalysis /></ProtectedRoute>} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

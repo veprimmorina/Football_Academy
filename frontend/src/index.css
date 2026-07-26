@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 /* ============================================================
    FC Malisheva Academy — Design System (2026)
    Club palette: #003087 (blu) + #CC0000 (kuq topin) + #1565C0 (mburoja)
@@ -55,6 +57,7 @@ body {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   line-height: 1.55;
+  overflow-x: hidden;
 }
 
 h1, h2, h3, h4 { color: var(--text-h); font-weight: 700; line-height: 1.2; }
@@ -86,6 +89,37 @@ a:hover { color: var(--primary); }
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
   .grid-3 { grid-template-columns: 1fr; }
   .grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .container { padding: 0 16px; }
+  .card { padding: 18px; }
+  .btn { white-space: normal; }
+  .toast-wrap { left: 12px; right: 12px; top: 12px; }
+  .toast { min-width: 0; width: 100%; }
+  .stat { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .page-header { gap: 12px !important; }
+  .page-header h1 { font-size: 1.35rem !important; }
+  .page-header-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .app-main { padding: 16px !important; }
+  .app-header { padding: 0 16px !important; }
+  .app-user-meta { display: none; }
+  .sidebar { width: min(var(--sidebar-w), 86vw); }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .modal-surface { width: calc(100vw - 24px) !important; max-height: calc(100vh - 24px) !important; }
+  .modal-head, .modal-body { padding-left: 16px !important; padding-right: 16px !important; }
+  .modal-body { padding-top: 16px !important; padding-bottom: 16px !important; }
+  .main-area .grid[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+  .main-area .grid[style*="grid-template-columns"] > * { min-width: 0; }
+  .main-area .flex[style*="flex-wrap: wrap"] { align-items: stretch; }
+  .input, .select, .textarea { font-size: 16px; }
+}
+
+@media (max-width: 640px) {
+  .btn-sm { padding: 7px 11px; }
+  .btn-lg { padding: 13px 18px; }
+  .table-wrap table.tbl { font-size: 0.82rem; }
+  table.tbl th, table.tbl td { padding: 11px 12px; }
 }
 
 /* ---------- Cards ---------- */

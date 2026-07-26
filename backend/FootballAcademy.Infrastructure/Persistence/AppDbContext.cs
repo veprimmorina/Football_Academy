@@ -28,6 +28,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IApplicationDbCo
     public DbSet<MatchAppearance> MatchAppearances => Set<MatchAppearance>();
     public DbSet<Evaluation> Evaluations => Set<Evaluation>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ConversationParticipant> ConversationParticipants => Set<ConversationParticipant>();
@@ -38,6 +39,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>, IApplicationDbCo
     public DbSet<MediaItem> MediaItems => Set<MediaItem>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<VideoSession> VideoSessions => Set<VideoSession>();
+    public DbSet<Video> Videos => Set<Video>();
+    public DbSet<VideoClip> VideoClips => Set<VideoClip>();
+    public DbSet<VideoOverlay> VideoOverlays => Set<VideoOverlay>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -34,12 +34,12 @@ public static class MappingExtensions
 
     public static TrainingSessionDto ToDto(this TrainingSession t, int confirmed = 0, int declined = 0) => new(
         t.Id, t.Title, t.Description, t.StartTime, t.EndTime, t.Location, t.Focus,
-        t.AgeGroupId, t.AgeGroup?.Name, t.TrainerUserId, t.IsCancelled, confirmed, declined,
+        t.AgeGroupId, t.AgeGroup?.Name, t.TrainerUserId, t.IsCancelled, t.IsClosed, confirmed, declined,
         t.TrainerNotes);
 
     public static MatchDto ToDto(this Match m) => new(
         m.Id, m.Opponent, m.KickOff, m.Location, m.IsHome, m.Type, m.Competition,
-        m.AgeGroupId, m.AgeGroup?.Name, m.Result, m.GoalsFor, m.GoalsAgainst, m.Summary,
+        m.AgeGroupId, m.AgeGroup?.Name, m.Result, m.GoalsFor, m.GoalsAgainst, m.Summary, m.IsClosed,
         m.SeasonId, m.Season?.Name);
 
     public static EvaluationDto ToDto(this Evaluation e, string playerName) => new(

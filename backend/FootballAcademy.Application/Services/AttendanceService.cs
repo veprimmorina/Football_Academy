@@ -52,7 +52,7 @@ public class AttendanceService
 
     public async Task<List<AttendanceRecordDto>> GetForPlayerAsync(int playerId, CancellationToken ct = default) =>
         await _db.AttendanceRecords
-            .Where(a => a.PlayerId == playerId)
+            .Where(a => a.PlayerId == playerId && !a.TrainingSession!.IsCancelled && a.TrainingSession!.StartTime >= a.Player!.JoinDate)
             .OrderByDescending(a => a.TrainingSession!.StartTime)
             .Select(a => new AttendanceRecordDto(
                 a.Id, a.PlayerId, a.Player!.FirstName + " " + a.Player.LastName,
@@ -66,7 +66,7 @@ public class AttendanceService
         var player = await _db.Players.FirstOrDefaultAsync(p => p.Id == playerId, ct);
         if (player is null) return null;
 
-        var query = _db.AttendanceRecords.Where(a => a.PlayerId == playerId);
+        var query = _db.AttendanceRecords.Where(a => a.PlayerId == playerId && !a.TrainingSession!.IsCancelled && a.TrainingSession!.StartTime >= a.Player!.JoinDate);
         if (year is not null) query = query.Where(a => a.TrainingSession!.StartTime.Year == year);
         if (month is not null) query = query.Where(a => a.TrainingSession!.StartTime.Month == month);
 

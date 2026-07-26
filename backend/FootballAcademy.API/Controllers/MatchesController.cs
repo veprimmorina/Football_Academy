@@ -14,20 +14,20 @@ public class MatchesController : ApiControllerBase
 
     [HttpGet]
     [Authorize(Roles = $"{Roles.Admin},{Roles.Trainer}")]
-    public async Task<IActionResult> Get([FromQuery] int? ageGroupId, [FromQuery] bool upcomingOnly = false, [FromQuery] int? seasonId = null, CancellationToken ct = default)
-        => Ok(await _service.GetAsync(ageGroupId, upcomingOnly, seasonId, ct));
+    public async Task<IActionResult> Get([FromQuery] int? ageGroupId, [FromQuery] bool upcomingOnly = false, [FromQuery] int? seasonId = null, [FromQuery] string status = "upcoming", CancellationToken ct = default)
+        => Ok(await _service.GetAsync(ageGroupId, upcomingOnly, seasonId, status, ct));
 
     /// <summary>Ndeshjet e grupmoshës së fëmijës (Parent/Player).</summary>
     [HttpGet("mine")]
     [Authorize(Roles = $"{Roles.Parent},{Roles.Player}")]
-    public async Task<IActionResult> Mine([FromQuery] int? seasonId = null, CancellationToken ct = default)
-        => Ok(await _service.GetForParentAsync(CurrentUserId, seasonId, ct));
+    public async Task<IActionResult> Mine([FromQuery] int? seasonId = null, [FromQuery] string status = "upcoming", CancellationToken ct = default)
+        => Ok(await _service.GetForParentAsync(CurrentUserId, seasonId, status, ct));
 
     /// <summary>Ndeshjet e grupmoshave të trajnerit.</summary>
     [HttpGet("my-groups")]
     [Authorize(Roles = Roles.Trainer)]
-    public async Task<IActionResult> MyGroups([FromQuery] int? seasonId = null, CancellationToken ct = default)
-        => Ok(await _service.GetForTrainerAsync(CurrentUserId, seasonId, ct));
+    public async Task<IActionResult> MyGroups([FromQuery] int? seasonId = null, [FromQuery] string status = "upcoming", CancellationToken ct = default)
+        => Ok(await _service.GetForTrainerAsync(CurrentUserId, seasonId, status, ct));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id, CancellationToken ct)
@@ -73,12 +73,17 @@ public class MatchesController : ApiControllerBase
     /// </summary>
     [HttpPost("{id:int}/confirm-attendance")]
     [Authorize(Roles = $"{Roles.Parent},{Roles.Player}")]
-    public async Task<IActionResult> ConfirmAttendance(int id, CancellationToken ct)
+    public async Task<IActionResult> ConfirmAttendance(int id, ConfirmMatchAttendanceRequest request, CancellationToken ct)
     {
         var match = await _service.GetByIdAsync(id, ct);
         if (match is null) return NotFound();
-        if (match.KickOff <= DateTime.UtcNow)
-            return BadRequest(new { error = "Ndeshja ka filluar ose ka mbaruar — konfirmimi nuk lejohet më." });
+
+        var allowed = await _service.CanParentOrPlayerConfirmAttendanceAsync(id, request.PlayerId, CurrentUserId, ct);
+        if (!allowed)
+            return BadRequest(new { error = "Ky futbollist nuk është i thirrur ose nuk lidhet me llogarinë tuaj." });
+
         return Ok(new { message = "Konfirmimi i pranoi." });
     }
 }
+
+public record ConfirmMatchAttendanceRequest(int PlayerId, bool IsAttending);
