@@ -30,9 +30,13 @@ export const playersApi = {
   myStats: (seasonId) => client.get('/players/my-stats', { params: seasonId ? { seasonId } : undefined }).then((r) => r.data),
   create: (data) => client.post('/players', data).then((r) => r.data),
   update: (id, data) => client.put(`/players/${id}`, data),
-  uploadPhoto: (id, file) => {
-    const fd = new FormData(); fd.append('file', file)
-    return client.post(`/players/${id}/photo`, fd).then((r) => r.data)
+  uploadPhoto: (playerId, file) => {
+    const fd = new FormData();
+
+    fd.append("file", file);
+
+    return client.post(`/files/upload?playerId=${playerId}`, fd)
+        .then((r) => r.data);
   },
   transfer: (id, data) => client.post(`/players/${id}/transfer`, data),
   history: (id) => client.get(`/players/${id}/history`).then((r) => r.data),

@@ -1,4 +1,4 @@
-using System.Text;
+using FootballAcademy.Application;
 using FootballAcademy.Application.Common.Interfaces;
 using FootballAcademy.Application.Common.Models;
 using FootballAcademy.Infrastructure.Identity;
@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace FootballAcademy.Infrastructure;
 
@@ -66,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<IPushNotificationSender, WebPushNotificationSender>();
         services.AddScoped<IEmailService, LoggingEmailService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<IBlobStorageService, BlobStorageService>();
 
         return services;
     }

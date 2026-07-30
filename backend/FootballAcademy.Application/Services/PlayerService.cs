@@ -122,6 +122,17 @@ public class PlayerService
         return (await GetByIdAsync(player.Id, ct))!;
     }
 
+    public async Task<bool> UpdatePlayerPicture(string blobUrl, int playerId)
+    {
+        var player = await _db.Players.FirstOrDefaultAsync(p => p.Id == playerId);
+
+        player.PhotoUrl = blobUrl;
+
+        await _db.SaveChangesAsync();
+
+        return true;
+    }
+
     public async Task<bool> UpdateAsync(int id, UpdatePlayerRequest req, CancellationToken ct = default)
     {
         var player = await _db.Players.FindAsync(new object[] { id }, ct);
