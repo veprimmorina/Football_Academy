@@ -19,6 +19,11 @@ public class PlayerService
         _identity = identity;
     }
 
+    public async Task SaveChangesAsync()
+    {
+        await _db.SaveChangesAsync();
+    }
+
     // Returns the user-account photo if the player has no own photo but has a linked UserId.
     private async Task<string?> UserPhotoFallbackAsync(Player p, CancellationToken ct)
     {

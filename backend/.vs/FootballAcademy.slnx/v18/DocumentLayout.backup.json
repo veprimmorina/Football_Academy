@@ -11,16 +11,24 @@
       "RelativeMoniker": "D:0:0:{FC0E3DA8-8E14-B8C4-65D8-7D06E95E3A61}|FootballAcademy.Infrastructure\\FootballAcademy.Infrastructure.csproj|solutionrelative:footballacademy.infrastructure\\services\\blobstorageservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
+      "AbsoluteMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.application\\iblobstorageservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|solutionrelative:footballacademy.application\\iblobstorageservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{5916C893-1CB3-6068-0AAE-35688F206DC6}|FootballAcademy.API\\FootballAcademy.API.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.api\\controllers\\playerscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{5916C893-1CB3-6068-0AAE-35688F206DC6}|FootballAcademy.API\\FootballAcademy.API.csproj|solutionrelative:footballacademy.api\\controllers\\playerscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.application\\footballacademy.application.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
-      "RelativeMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|solutionrelative:footballacademy.application\\footballacademy.application.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+      "AbsoluteMoniker": "D:0:0:{5916C893-1CB3-6068-0AAE-35688F206DC6}|FootballAcademy.API\\FootballAcademy.API.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.api\\controllers\\userscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5916C893-1CB3-6068-0AAE-35688F206DC6}|FootballAcademy.API\\FootballAcademy.API.csproj|solutionrelative:footballacademy.api\\controllers\\userscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.application\\iblobstorageservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|solutionrelative:footballacademy.application\\iblobstorageservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{FC0E3DA8-8E14-B8C4-65D8-7D06E95E3A61}|FootballAcademy.Infrastructure\\FootballAcademy.Infrastructure.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.infrastructure\\services\\identityservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{FC0E3DA8-8E14-B8C4-65D8-7D06E95E3A61}|FootballAcademy.Infrastructure\\FootballAcademy.Infrastructure.csproj|solutionrelative:footballacademy.infrastructure\\services\\identityservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.application\\footballacademy.application.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "RelativeMoniker": "D:0:0:{8F0AB979-6CC3-D83E-4AF2-E296DE3A525E}|FootballAcademy.Application\\FootballAcademy.Application.csproj|solutionrelative:footballacademy.application\\footballacademy.application.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
     },
     {
       "AbsoluteMoniker": "D:0:0:{FC0E3DA8-8E14-B8C4-65D8-7D06E95E3A61}|FootballAcademy.Infrastructure\\FootballAcademy.Infrastructure.csproj|c:\\users\\admin\\desktop\\projects\\football_academy\\backend\\footballacademy.infrastructure\\dependencyinjection.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -62,11 +70,63 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 5,
           "Children": [
             {
               "$type": "Document",
               "DocumentIndex": 2,
+              "Title": "IBlobStorageService.cs",
+              "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Application\\IBlobStorageService.cs",
+              "RelativeDocumentMoniker": "FootballAcademy.Application\\IBlobStorageService.cs",
+              "ToolTip": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Application\\IBlobStorageService.cs",
+              "RelativeToolTip": "FootballAcademy.Application\\IBlobStorageService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAAAnAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-30T12:34:24.249Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "BlobStorageService.cs",
+              "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs",
+              "RelativeDocumentMoniker": "FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs",
+              "ToolTip": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs*",
+              "RelativeToolTip": "FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs*",
+              "ViewState": "AgIAACoAAAAAAAAAAAAqwEEAAAAEAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-30T06:55:44.031Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "IdentityService.cs",
+              "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\Services\\IdentityService.cs",
+              "RelativeDocumentMoniker": "FootballAcademy.Infrastructure\\Services\\IdentityService.cs",
+              "ToolTip": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\Services\\IdentityService.cs",
+              "RelativeToolTip": "FootballAcademy.Infrastructure\\Services\\IdentityService.cs",
+              "ViewState": "AgIAAEIAAAAAAAAAAAAiwFgAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-30T12:17:03.527Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "UsersController.cs",
+              "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Controllers\\UsersController.cs",
+              "RelativeDocumentMoniker": "FootballAcademy.API\\Controllers\\UsersController.cs",
+              "ToolTip": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Controllers\\UsersController.cs",
+              "RelativeToolTip": "FootballAcademy.API\\Controllers\\UsersController.cs",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAAAAoAAAAlAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-30T12:12:06.334Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
               "Title": "PlayersController.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Controllers\\PlayersController.cs",
               "RelativeDocumentMoniker": "FootballAcademy.API\\Controllers\\PlayersController.cs",
@@ -85,40 +145,14 @@
               "RelativeDocumentMoniker": "FootballAcademy.API\\Controllers\\FilesController.cs",
               "ToolTip": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Controllers\\FilesController.cs",
               "RelativeToolTip": "FootballAcademy.API\\Controllers\\FilesController.cs",
-              "ViewState": "AgIAAA4AAAAAAAAAAAAqwBYAAAA7AAAAAAAAAA==",
+              "ViewState": "AgIAABAAAAAAAAAAAAAQwB0AAAAVAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-07-30T06:58:36.241Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "BlobStorageService.cs",
-              "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs",
-              "RelativeDocumentMoniker": "FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs",
-              "ToolTip": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs",
-              "RelativeToolTip": "FootballAcademy.Infrastructure\\Services\\BlobStorageService.cs",
-              "ViewState": "AgIAABgAAAAAAAAAAAAAABgAAAANAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-30T06:55:44.031Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "IBlobStorageService.cs",
-              "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Application\\IBlobStorageService.cs",
-              "RelativeDocumentMoniker": "FootballAcademy.Application\\IBlobStorageService.cs",
-              "ToolTip": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Application\\IBlobStorageService.cs",
-              "RelativeToolTip": "FootballAcademy.Application\\IBlobStorageService.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAABAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-30T06:54:43.766Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 8,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Program.cs",
               "RelativeDocumentMoniker": "FootballAcademy.API\\Program.cs",
@@ -126,12 +160,11 @@
               "RelativeToolTip": "FootballAcademy.API\\Program.cs",
               "ViewState": "AgIAACUAAAAAAAAAAAAAAC4AAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-18T16:13:02.872Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-18T16:13:02.872Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 10,
               "Title": "FootballAcademy.API.csproj",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\FootballAcademy.API.csproj",
               "RelativeDocumentMoniker": "FootballAcademy.API\\FootballAcademy.API.csproj",
@@ -139,12 +172,11 @@
               "RelativeToolTip": "FootballAcademy.API\\FootballAcademy.API.csproj",
               "ViewState": "AgIAAAUAAAAAAAAAAAAiwBQAAABKAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
-              "WhenOpened": "2026-07-16T12:08:32.933Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-16T12:08:32.933Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 6,
               "Title": "FootballAcademy.Application.csproj",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Application\\FootballAcademy.Application.csproj",
               "RelativeDocumentMoniker": "FootballAcademy.Application\\FootballAcademy.Application.csproj",
@@ -152,12 +184,11 @@
               "RelativeToolTip": "FootballAcademy.Application\\FootballAcademy.Application.csproj",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
-              "WhenOpened": "2026-07-18T09:31:44.287Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-18T09:31:44.287Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 7,
               "Title": "DependencyInjection.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\DependencyInjection.cs",
               "RelativeDocumentMoniker": "FootballAcademy.Infrastructure\\DependencyInjection.cs",
@@ -165,12 +196,11 @@
               "RelativeToolTip": "FootballAcademy.Infrastructure\\DependencyInjection.cs",
               "ViewState": "AgIAADAAAAAAAAAAAAAAADgAAABgAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-30T06:57:46.941Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-30T06:57:46.941Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 9,
               "Title": "FootballAcademy.Infrastructure.csproj",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Infrastructure\\FootballAcademy.Infrastructure.csproj",
               "RelativeDocumentMoniker": "FootballAcademy.Infrastructure\\FootballAcademy.Infrastructure.csproj",
@@ -178,12 +208,11 @@
               "RelativeToolTip": "FootballAcademy.Infrastructure\\FootballAcademy.Infrastructure.csproj",
               "ViewState": "AgIAAAAAAAAAAAAAAAAgwB8AAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
-              "WhenOpened": "2026-07-23T08:25:01.431Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-23T08:25:01.431Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 10,
+              "DocumentIndex": 12,
               "Title": "PushNotificationsController.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Controllers\\PushNotificationsController.cs",
               "RelativeDocumentMoniker": "FootballAcademy.API\\Controllers\\PushNotificationsController.cs",
@@ -195,7 +224,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
+              "DocumentIndex": 11,
               "Title": "AgeGroupsController.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Controllers\\AgeGroupsController.cs",
               "RelativeDocumentMoniker": "FootballAcademy.API\\Controllers\\AgeGroupsController.cs",
@@ -207,7 +236,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 11,
+              "DocumentIndex": 13,
               "Title": "FootballAcademy.Domain.csproj",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.Domain\\FootballAcademy.Domain.csproj",
               "RelativeDocumentMoniker": "FootballAcademy.Domain\\FootballAcademy.Domain.csproj",
@@ -215,12 +244,11 @@
               "RelativeToolTip": "FootballAcademy.Domain\\FootballAcademy.Domain.csproj",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
-              "WhenOpened": "2026-07-18T09:31:48.49Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-18T09:31:48.49Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 12,
+              "DocumentIndex": 14,
               "Title": "BadgesController.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\Desktop\\Projects\\Football_Academy\\backend\\FootballAcademy.API\\Controllers\\BadgesController.cs",
               "RelativeDocumentMoniker": "FootballAcademy.API\\Controllers\\BadgesController.cs",

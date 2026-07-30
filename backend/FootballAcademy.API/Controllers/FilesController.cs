@@ -15,7 +15,7 @@ public class FilesController : ControllerBase
     }
 
     [HttpPost("upload")]
-    public async Task<IActionResult> Upload(IFormFile file, [FromQuery] int playerId)
+    public async Task<IActionResult> Upload(IFormFile file, [FromQuery] int? playerId, [FromQuery] Guid? coachId)
     {
         if (file == null || file.Length == 0)
             return BadRequest("File is empty");
@@ -28,7 +28,8 @@ public class FilesController : ControllerBase
             playerId,
             stream,
             fileName,
-            file.ContentType);
+            file.ContentType,
+            coachId);
 
         return Ok(new
         {

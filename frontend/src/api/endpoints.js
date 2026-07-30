@@ -8,8 +8,12 @@ export const authApi = {
   changePassword: (data) => client.post('/auth/change-password', data).then((r) => r.data),
   createUser: (data) => client.post('/auth/users', data).then((r) => r.data),
   uploadUserPhoto: (userId, file) => {
-    const fd = new FormData(); fd.append('file', file)
-    return client.post(`/auth/users/${userId}/photo`, fd).then((r) => r.data)
+    const fd = new FormData();
+
+    fd.append("file", file);
+
+    return client.post(`/files/upload?coachId=${userId}`, fd)
+        .then((r) => r.data);
   },
 }
 

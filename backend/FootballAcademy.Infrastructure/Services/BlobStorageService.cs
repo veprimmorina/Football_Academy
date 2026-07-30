@@ -3,6 +3,8 @@ using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using FootballAcademy.Application;
 using FootballAcademy.Application.Services;
+using FootballAcademy.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 
 namespace FootballAcademy.Infrastructure.Services;
 
@@ -10,10 +12,12 @@ public class BlobStorageService : IBlobStorageService
 {
     private readonly PlayerService playerService;
     private readonly BlobServiceClient _blobServiceClient;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public BlobStorageService(PlayerService _playerService)
+    public BlobStorageService(PlayerService _playerService, UserManager<ApplicationUser> userManager)
     {
         playerService = _playerService;
+        _userManager = userManager;
         _blobServiceClient = new BlobServiceClient(
             new Uri("https://footballacademystorage.blob.core.windows.net"),
             new DefaultAzureCredential());
@@ -26,7 +30,7 @@ public class BlobStorageService : IBlobStorageService
             new DefaultAzureCredential());
     }
 
-    public async Task<string> UploadAsync(int playerId, Stream stream, string fileName, string contentType)
+    public async Task<string> UploadAsync(int? id, Stream stream, string fileName, string contentType, Guid? coachId)
     {
         var container = _blobServiceClient.GetBlobContainerClient("images");
 
@@ -41,7 +45,22 @@ public class BlobStorageService : IBlobStorageService
                 ContentType = contentType
             });
 
-        await playerService.UpdatePlayerPicture(blob.Uri.ToString(), playerId);
+        if(id != null && coachId != null)
+        {
+            return "";
+        }
+        else if(id != null)
+        {
+            await playerService.UpdatePlayerPicture(blob.Uri.ToString(), id.Value);
+        }
+        else if (coachId != null)
+        {
+            var coach = await _userManager.FindByIdAsync(coachId.ToString());
+
+            coach.PhotoUrl = blob.Uri.ToString();
+
+            await playerService.SaveChangesAsync();
+        }
 
         return blob.Uri.ToString();
     }

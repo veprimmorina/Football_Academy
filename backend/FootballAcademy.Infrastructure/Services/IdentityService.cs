@@ -86,6 +86,13 @@ public class IdentityService : IIdentityService
         return result.Succeeded;
     }
 
+    public async Task<ApplicationUser> GetUserById(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+
+        return user;
+    }
+
     public async Task<Result<bool>> ChangePasswordAsync(string userId, string currentPassword, string newPassword)
     {
         var user = await _userManager.FindByIdAsync(userId);
