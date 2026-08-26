@@ -56,6 +56,12 @@ public class PlayersController : ApiControllerBase
         return Ok(await _players.GetPagedAsync(page, pageSize, ageGroupId, status, search, ct));
     }
 
+    [HttpGet("chat-coach")]
+    public async Task<IActionResult> GetCoachToMessage()
+    {
+        return Ok(await _players.GetCoachesForPlayer());
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id, CancellationToken ct)
     {

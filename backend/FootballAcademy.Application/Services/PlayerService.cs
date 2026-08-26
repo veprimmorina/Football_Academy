@@ -342,4 +342,9 @@ public class PlayerService
             AttendancePercentage: attendancePct,
             AverageEvaluation: avgEval);
     }
+
+    public async Task<List<UserDto>> GetCoachesForPlayer()
+    {
+        return await _identity.GetUsersInRoleAsync("Trainer");
+    }
 }

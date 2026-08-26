@@ -89,27 +89,43 @@ export default function PlayerDetail() {
         </div>
 
         {stats && (
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(4,auto)', gap: 20, textAlign: 'center' }}>
-            <Mini label="Paraqitje" value={stats.appearances} />
-            <Mini label="Gola" value={stats.goals} />
-            <Mini label="Asiste" value={stats.assists} />
-            <Mini label="Pjesëmarrje" value={`${stats.attendancePercentage}%`} />
-          </div>
-        )}
+  <div
+    className="stats-grid"
+    style={{
+      gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+      gap: 20,
+      textAlign: 'center'
+    }}
+  >
+    <Mini label="Paraqitje" value={stats.appearances} />
+    <Mini label="Gola" value={stats.goals} />
+    <Mini label="Asiste" value={stats.assists} />
+    <Mini label="Pjesëmarrje" value={`${stats.attendancePercentage}%`} />
+  </div>
+)}
       </div>
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
-      <div className="flex gap-1 mb-3" style={{ flexWrap: 'wrap' }}>
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={`btn btn-sm ${tab === t.id ? 'btn-primary' : 'btn-outline'}`}
-            onClick={() => setTab(t.id)}
-          >
-            <i className={`fa-solid ${t.icon}`} /> {t.label}
-          </button>
-        ))}
-      </div>
+      <div
+  className="flex gap-1 mb-3"
+  style={{
+    flexWrap: 'wrap',
+    width: '100%'
+  }}
+>
+  {TABS.map((t) => (
+    <button
+      key={t.id}
+      className={`btn btn-sm ${tab === t.id ? 'btn-primary' : 'btn-outline'}`}
+      style={{
+        flex: '1 1 auto'
+      }}
+      onClick={() => setTab(t.id)}
+    >
+      <i className={`fa-solid ${t.icon}`} /> {t.label}
+    </button>
+  ))}
+</div>
 
       {tab === 'overview'    && <Overview player={player} stats={stats} seasons={seasons} statsSeasonId={statsSeasonId} onSeasonChange={setStatsSeasonId} />}
       {tab === 'evals'       && <Evaluations playerId={id} staff={staff} toast={toast} />}

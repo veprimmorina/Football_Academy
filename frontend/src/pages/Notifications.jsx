@@ -36,26 +36,76 @@ export default function Notifications() {
   }
 
   if (!list) return <Spinner />
-  return (
-    <div>
-      <PageHeader title="Njoftimet" subtitle="Përditësimet e tua" icon="fa-bell"
-        actions={list.some((n) => !n.isRead) && <button className="btn btn-outline btn-sm" onClick={allRead}><i className="fa-solid fa-check-double" /> Shëno të gjitha</button>} />
-      {list.length === 0 ? <EmptyState icon="fa-bell-slash" title="Pa njoftime" /> : (
-        <div className="flex-col gap-1">
-          {list.map((n) => (
-            <div key={n.id} className="card card-hover flex items-center gap-2" style={{ cursor: 'pointer', borderLeft: n.isRead ? '1px solid var(--border)' : '4px solid var(--primary)' }} onClick={() => open(n)}>
-              <div className="stat-icon" style={{ background: n.isRead ? '#c8d1e3' : 'linear-gradient(135deg,var(--primary),var(--primary-lighter))', width: 42, height: 42, fontSize: '1rem' }}>
-                <i className={`fa-solid ${typeIcon[n.type] || 'fa-bell'}`} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: n.isRead ? 500 : 700 }}>{n.title}</div>
-                <div className="text-sm text-muted">{n.message}</div>
-              </div>
-              <span className="text-xs text-muted">{fmtDateTime(n.createdAt)}</span>
+
+return (
+  <div>
+    <PageHeader
+      title="Njoftimet"
+      subtitle="Përditësimet e tua"
+      icon="fa-bell"
+      actions={
+        list.some((n) => !n.isRead) && (
+          <button
+            className="btn btn-outline btn-sm"
+            onClick={allRead}
+          >
+            <i className="fa-solid fa-check-double" /> Shëno të gjitha
+          </button>
+        )
+      }
+    />
+
+    {list.length === 0 ? (
+      <EmptyState icon="fa-bell-slash" title="Pa njoftime" />
+    ) : (
+      <div className="flex-col gap-1">
+        {list.map((n) => (
+          <div
+            key={n.id}
+            className="card card-hover notification-card"
+            style={{
+              cursor: 'pointer',
+              borderLeft: n.isRead
+                ? '1px solid var(--border)'
+                : '4px solid var(--primary)'
+            }}
+            onClick={() => open(n)}
+          >
+            <div
+              className="stat-icon"
+              style={{
+                background: n.isRead
+                  ? '#c8d1e3'
+                  : 'linear-gradient(135deg,var(--primary),var(--primary-lighter))',
+                width: 42,
+                height: 42,
+                fontSize: '1rem',
+                flexShrink: 0
+              }}
+            >
+              <i className={`fa-solid ${typeIcon[n.type] || 'fa-bell'}`} />
             </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
+
+            <div
+              className="notification-content"
+              style={{ flex: 1, minWidth: 0 }}
+            >
+              <div style={{ fontWeight: n.isRead ? 500 : 700 }}>
+                {n.title}
+              </div>
+
+              <div className="text-sm text-muted">
+                {n.message}
+              </div>
+            </div>
+
+            <span className="text-xs text-muted notification-date">
+              {fmtDateTime(n.createdAt)}
+            </span>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)
 }

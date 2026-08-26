@@ -20,9 +20,12 @@ public class ChatService
         _identity      = identity;
     }
 
-    public async Task<List<ConversationDto>> GetForUserAsync(string userId, CancellationToken ct = default)
+    public async Task<List<ConversationDto>> GetForUserAsync(
+     string userId,
+     CancellationToken ct = default)
     {
         var roleList = (await _identity.GetUserAsync(userId))?.Roles ?? Array.Empty<string>();
+
         var relevantAgeGroupIds = new List<int>();
 
         if (roleList.Contains("Trainer"))
@@ -35,17 +38,23 @@ public class ChatService
         else if (roleList.Contains("Parent") || roleList.Contains("Player"))
         {
             relevantAgeGroupIds = await _db.Players
-                .Where(p => (p.ParentUserId == userId || p.UserId == userId) && p.Status == PlayerStatus.Active)
+                .Where(p => (p.ParentUserId == userId || p.UserId == userId)
+                            && p.Status == PlayerStatus.Active)
                 .Select(p => p.AgeGroupId)
                 .Distinct()
                 .ToListAsync(ct);
         }
 
+
         foreach (var ageGroupId in relevantAgeGroupIds)
             await EnsureAgeGroupConversationAsync(ageGroupId, ct);
 
+
         var convoIds = await _db.ConversationParticipants
-            .Where(p => p.UserId == userId).Select(p => p.ConversationId).ToListAsync(ct);
+            .Where(p => p.UserId == userId)
+            .Select(p => p.ConversationId)
+            .ToListAsync(ct);
+
 
         var convos = await _db.Conversations
             .Where(c => convoIds.Contains(c.Id))
@@ -53,33 +62,78 @@ public class ChatService
             .Include(c => c.Messages)
             .ToListAsync(ct);
 
+
         var result = new List<ConversationDto>();
+
+
         foreach (var c in convos)
         {
-            var last   = c.Messages.OrderByDescending(m => m.SentAt).FirstOrDefault();
-            var me     = c.Participants.FirstOrDefault(p => p.UserId == userId);
-            var unread = c.Messages.Count(m => m.SenderUserId != userId &&
+            var last = c.Messages
+                .OrderByDescending(m => m.SentAt)
+                .FirstOrDefault();
+
+
+            var me = c.Participants
+                .FirstOrDefault(p => p.UserId == userId);
+
+
+            var unread = c.Messages.Count(m =>
+                m.SenderUserId != userId &&
                 (me?.LastReadAt == null || m.SentAt > me.LastReadAt));
 
-            string? otherName = null, otherPhoto = null;
+
+            string? otherName = null;
+            string? otherPhoto = null;
+
+
             if (c.Type == ConversationType.Direct)
             {
-                var otherId = c.Participants.FirstOrDefault(p => p.UserId != userId)?.UserId;
+                var otherId = c.Participants
+                    .FirstOrDefault(p => p.UserId != userId)?
+                    .UserId;
+
+
                 if (otherId is not null)
                 {
                     var other = await _identity.GetUserAsync(otherId);
-                    otherName  = other?.FullName;
+
+
+                    otherName = other?.FullName;
                     otherPhoto = other?.PhotoUrl;
+
+
+                    // Nëse është lojtar, merr fotografinë nga tabela Players
+                    var player = await _db.Players
+                        .FirstOrDefaultAsync(p => p.UserId == otherId, ct);
+
+
+                    if (player != null &&
+                        !string.IsNullOrEmpty(player.PhotoUrl))
+                    {
+                        otherPhoto = player.PhotoUrl;
+                    }
                 }
             }
 
-            result.Add(new ConversationDto(c.Id, c.Title, c.Type, c.AgeGroupId,
+
+            result.Add(new ConversationDto(
+                c.Id,
+                c.Title,
+                c.Type,
+                c.AgeGroupId,
                 c.Participants.Select(p => p.UserId).ToList(),
-                last?.Body, last?.SentAt, unread,
-                otherName, otherPhoto));
+                last?.Body,
+                last?.SentAt,
+                unread,
+                otherName,
+                otherPhoto
+            ));
         }
 
-        return result.OrderByDescending(c => c.LastMessageAt).ToList();
+
+        return result
+            .OrderByDescending(c => c.LastMessageAt)
+            .ToList();
     }
 
     private async Task EnsureAgeGroupConversationAsync(int ageGroupId, CancellationToken ct)
@@ -131,8 +185,52 @@ public class ChatService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<ConversationDto> StartAsync(StartConversationRequest req, string creatorUserId, CancellationToken ct = default)
+    public async Task<ConversationDto> StartAsync(
+    StartConversationRequest req,
+    string creatorUserId,
+    CancellationToken ct = default)
     {
+        var participantIds = req.ParticipantUserIds
+            .Append(creatorUserId)
+            .Distinct()
+            .ToList();
+
+
+        if (req.Type == ConversationType.Direct && participantIds.Count == 2)
+        {
+            var existing = await _db.Conversations
+                .Include(c => c.Participants)
+                .FirstOrDefaultAsync(c =>
+                    c.Type == ConversationType.Direct &&
+                    c.Participants.Count == 2 &&
+                    c.Participants.All(p => participantIds.Contains(p.UserId)),
+                    ct);
+
+
+            if (existing != null)
+            {
+                var last = await _db.ChatMessages
+                    .Where(m => m.ConversationId == existing.Id)
+                    .OrderByDescending(m => m.SentAt)
+                    .FirstOrDefaultAsync(ct);
+
+
+                return new ConversationDto(
+                    existing.Id,
+                    existing.Title,
+                    existing.Type,
+                    existing.AgeGroupId,
+                    existing.Participants.Select(p => p.UserId).ToList(),
+                    last?.Body,
+                    last?.SentAt,
+                    0,
+                    null,
+                    null
+                );
+            }
+        }
+
+
         var convo = new Conversation
         {
             Title = req.Title,
@@ -140,15 +238,35 @@ public class ChatService
             AgeGroupId = req.AgeGroupId,
             CreatedByUserId = creatorUserId
         };
-        var participantIds = req.ParticipantUserIds.Append(creatorUserId).Distinct();
+
+
         foreach (var uid in participantIds)
-            convo.Participants.Add(new ConversationParticipant { UserId = uid, IsAdmin = uid == creatorUserId });
+        {
+            convo.Participants.Add(new ConversationParticipant
+            {
+                UserId = uid,
+                IsAdmin = uid == creatorUserId
+            });
+        }
+
 
         _db.Conversations.Add(convo);
+
         await _db.SaveChangesAsync(ct);
 
-        return new ConversationDto(convo.Id, convo.Title, convo.Type, convo.AgeGroupId,
-            convo.Participants.Select(p => p.UserId).ToList(), null, null, 0, null, null);
+
+        return new ConversationDto(
+            convo.Id,
+            convo.Title,
+            convo.Type,
+            convo.AgeGroupId,
+            convo.Participants.Select(p => p.UserId).ToList(),
+            null,
+            null,
+            0,
+            null,
+            null
+        );
     }
 
     public async Task<List<ChatMessageDto>> GetMessagesAsync(int conversationId, string userId, CancellationToken ct = default)
@@ -174,9 +292,34 @@ public class ChatService
         foreach (var id in senderIds)
         {
             var u = await _identity.GetUserAsync(id);
-            var name  = u?.FullName ?? "Përdorues";
-            var title = await BuildTitleAsync(id, u?.Roles ?? Array.Empty<string>(), ct);
-            senderInfo[id] = (name, title, u?.PhotoUrl);
+
+            var name = u?.FullName ?? "Përdorues";
+
+            var title = await BuildTitleAsync(
+                id,
+                u?.Roles ?? Array.Empty<string>(),
+                ct
+            );
+
+
+            string? photoUrl = u?.PhotoUrl;
+
+
+            var player = await _db.Players
+                .FirstOrDefaultAsync(p => p.UserId == id, ct);
+
+
+            if (player != null && !string.IsNullOrEmpty(player.PhotoUrl))
+            {
+                photoUrl = player.PhotoUrl;
+            }
+
+
+            senderInfo[id] = (
+                name,
+                title,
+                photoUrl
+            );
         }
 
         return messages.Select(m =>

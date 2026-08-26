@@ -45,6 +45,8 @@ export const playersApi = {
   transfer: (id, data) => client.post(`/players/${id}/transfer`, data),
   history: (id) => client.get(`/players/${id}/history`).then((r) => r.data),
   stats: (id, seasonId) => client.get(`/players/${id}/stats`, { params: seasonId ? { seasonId } : undefined }).then((r) => r.data),
+  chatCoach: () =>
+    client.get('/players/chat-coach').then(r => r.data)
 }
 
 export const applicationsApi = {

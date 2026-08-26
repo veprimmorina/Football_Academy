@@ -138,13 +138,64 @@ export default function Matches() {
             >
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.06), rgba(0,0,0,0.32))', pointerEvents: 'none' }} />
               <div style={{ position: 'relative' }}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="badge" style={{ background: 'rgba(255,255,255,0.22)', color: '#fff', border: '1px solid rgba(255,255,255,0.32)' }}>{matchTypeLabels[m.type]}</span>
-                  <StatusBadge label={matchResultLabels[m.result]} tone={resultTone[m.result]} />
-                </div>
-                <div className="flex items-center justify-between text-white">
-                  <h3 className="text-white" style={{ fontSize: '1.1rem', color: "white" }}>{m.isHome ? 'FC Malisheva' : m.opponent} <span style={{ color: 'rgba(244, 237, 237, 0.78)' }}>vs</span> {m.isHome ? m.opponent : 'FC Malisheva'}</h3>
-                  {m.result !== 'NotPlayed' && <span className="font-head" style={{ fontSize: '1.4rem', color: '#ffd166' }}>{m.goalsFor}-{m.goalsAgainst}</span>}
+                <div
+                  className="match-teams"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    color: 'white'
+                  }}
+                >
+                  <h3
+                    className="text-white"
+                    style={{
+                      fontSize: '1.05rem',
+                      color: 'white',
+                      flex: 1,
+                      margin: 0,
+                      textAlign: 'right'
+                    }}
+                  >
+                    {m.isHome ? 'FC Malisheva' : m.opponent}
+                  </h3>
+
+                  <span
+                    style={{
+                      color: 'rgba(244,237,237,0.78)',
+                      fontWeight: 700,
+                      flexShrink: 0
+                    }}
+                  >
+                    vs
+                  </span>
+
+                  <h3
+                    className="text-white"
+                    style={{
+                      fontSize: '1.05rem',
+                      color: 'white',
+                      flex: 1,
+                      margin: 0,
+                      textAlign: 'left'
+                    }}
+                  >
+                    {m.isHome ? m.opponent : 'FC Malisheva'}
+                  </h3>
+
+                  {m.result !== 'NotPlayed' && (
+                    <span
+                      className="font-head"
+                      style={{
+                        fontSize: '1.4rem',
+                        color: '#ffd166',
+                        marginLeft: 8
+                      }}
+                    >
+                      {m.goalsFor}-{m.goalsAgainst}
+                    </span>
+                  )}
                 </div>
                 <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.95)' }}><i className="fa-solid fa-clock" /> {fmtDateTime(m.kickOff)} · {m.ageGroupName}</p>
                 <p className="text-sm" style={{ color: 'rgba(255,255,255,0.92)' }}><i className="fa-solid fa-location-dot" /> {m.location}

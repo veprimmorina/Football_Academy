@@ -21,8 +21,109 @@ export const months = ['Janar', 'Shkurt', 'Mars', 'Prill', 'Maj', 'Qershor',
   'Korrik', 'Gusht', 'Shtator', 'Tetor', 'Nëntor', 'Dhjetor']
 
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('sq-AL', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
-export const fmtDateTime = (d) => d ? new Date(d).toLocaleString('sq-AL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
-export const fmtTime = (d) => d ? new Date(d).toLocaleTimeString('sq-AL', { hour: '2-digit', minute: '2-digit' }) : '—'
+export const fmtDateTime = (date) => {
+ const d = new Date(date);
+
+  const formatter = new Intl.DateTimeFormat('sq-AL', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+
+  return formatter.format(d);
+};
+export const fmtTime = (date) => {
+  const d = new Date(date + (date.endsWith('Z') ? '' : 'Z'));
+
+  return d.toLocaleTimeString('sq-AL', {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
+export const fmtChatTime = (date) => {
+
+  const d = new Date(date);
+  const now = new Date();
+
+  const isToday =
+    d.getDate() === now.getDate() &&
+    d.getMonth() === now.getMonth() &&
+    d.getFullYear() === now.getFullYear();
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+
+  const isYesterday =
+    d.getDate() === yesterday.getDate() &&
+    d.getMonth() === yesterday.getMonth() &&
+    d.getFullYear() === yesterday.getFullYear();
+
+  if (isToday) {
+    return d.toLocaleTimeString('sq-AL', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+  }
+
+  if (isYesterday) {
+    return `Dje ${d.toLocaleTimeString('sq-AL', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    })}`;
+  }
+
+  if (d.getFullYear() === now.getFullYear()) {
+    return d.toLocaleDateString('sq-AL', {
+      day: 'numeric',
+      month: 'long'
+    }) +
+      ' ' +
+      d.toLocaleTimeString('sq-AL', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+  }
+
+    
+  return d.toLocaleDateString('sq-AL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }) +
+    ' ' +
+    d.toLocaleTimeString('sq-AL', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+
+};
+
+export const fmtChatDateDivider = (date) => {
+  const d = new Date(date);
+  const now = new Date();
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const current = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+  const diffDays = Math.floor((today - current) / 86400000);
+
+  if (diffDays === 0) return 'Sot';
+  if (diffDays === 1) return 'Dje';
+
+  return d.toLocaleDateString('sq-AL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+};
 
 export const initials = (name = '') =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('')

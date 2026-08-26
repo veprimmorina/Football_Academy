@@ -142,7 +142,7 @@ export default function Trainings() {
                 cursor: 'pointer',
                 position: 'relative',
                 overflow: 'hidden',
-                background: 'linear-gradient(140deg, rgba(10,42,107,0.88), rgba(28,127,79,0.82))',
+                background: 'linear-gradient(140deg, rgba(24, 45, 88, 0.88), rgba(28,127,79,0.82))',
                 color: '#fff',
               }}
               onClick={() => navigate(`/app/trainings/${t.id}`)}
